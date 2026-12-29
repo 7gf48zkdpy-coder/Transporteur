@@ -2,7 +2,7 @@
 // Module d'habillage : il réorganise les écrans dessinés par client.js, driver.js et admin.js, sans toucher à leur logique.
 //  • Client : la voiture de nuit, puis une réservation épurée ; la carte passe juste au-dessus des prix.
 //  • Chauffeur : sa voiture ; les phares s'allument quand il est en ligne.
-//  • Administrateur : trois voitures alignées, le chiffre d'affaires du jour et la courbe des 7 derniers jours.
+//  • Administrateur : trois voitures place Vendôme, le chiffre d'affaires du jour et la courbe des 7 derniers jours.
 import { sb, lang, icon, esc, currentProfile } from "./core.js";
 import { loadCar, retouchedHtml, studioHtml } from "./car-models.js";
 import { fog, hello, heroHtml } from "./menu-luxe.js";
@@ -13,15 +13,17 @@ css.textContent = `
 body.lx-open header.top { background: transparent !important; transition: background .3s; } body.lx-open.lx-down header.top { background: linear-gradient(var(--bg) 70%, transparent) !important; }
 .pushbar { top: auto !important; bottom: calc(82px + env(safe-area-inset-bottom)); background: rgba(24, 24, 28, .97) !important; border-color: rgba(255, 255, 255, .14) !important; } .pushbar .on { background: #f5f5f7 !important; color: #0a0a0b !important; }
 body.lx-open header.top img { box-shadow: none !important; }
-.lx-open-hero { position: relative; height: clamp(330px, 48svh, 430px); margin: calc(-86px - env(safe-area-inset-top)) calc(50% - 50vw) 0; padding: calc(86px + env(safe-area-inset-top)) 0 0; overflow: hidden; background: #040405 url(nuages.webp) center top / cover no-repeat; display: flex; flex-direction: column; }
-.lx-open-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 46%; background: linear-gradient(transparent, var(--bg) 92%); pointer-events: none; }
-.lx-open-hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lx-open-hero .car { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.lx-open-hero .ph { position: relative; width: min(100%, 460px); aspect-ratio: 1040 / 492; }
-.lx-open-hero .ph::before { content: ""; position: absolute; left: 6%; right: 6%; bottom: -5%; height: 30%; border-radius: 50%; background: radial-gradient(closest-side, #000 40%, transparent); }
-.lx-open-hero .ph img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; box-shadow: none !important; }
-.lx-open-hero .base { animation: lxoin 1.4s ease-out both; } .lx-open-hero .led { mix-blend-mode: screen; animation: lxoled 2s .7s both; }
-@keyframes lxoin { from { opacity: 0; transform: scale(1.03); } } @keyframes lxoled { 0% { opacity: 0; } 12% { opacity: .9; } 20%, 34% { opacity: .12; } 100% { opacity: 1; } }
+.lx-open-hero { --sc: min(92.3vw, 517px, 46svh); position: relative; margin: calc(-86px - env(safe-area-inset-top)) calc(50% - 50vw) 0; overflow: hidden; background: #040405 url(nuages.webp) center top / cover no-repeat; }
+.lx-open-hero:has(.ph img) { background: #040405; }
+.lx-open-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(transparent, var(--bg) 92%); pointer-events: none; }
+/* brume animée, devant la voiture */
+.lx-open-hero canvas { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; pointer-events: none; } .lx-open-hero:has(.ph img) canvas { opacity: .1; }
+.lx-open-hero .car { position: relative; height: calc(var(--sc) * .9); min-height: 236px; }
+.lx-open-hero .ph { position: absolute; top: 0; left: 50%; width: min(100%, 560px); height: var(--sc); min-height: 262px; transform: translateX(-50%); }
+.lx-open-hero .ph img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: 50% 82%; border-radius: 0; box-shadow: none !important; }
+@media (min-width: 560px) { .lx-open-hero .ph { -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); } }
+.lx-open-hero .base { animation: lxoin 1.4s ease-out both; } .lx-open-hero .led { animation: lxoled 2s .7s both; }
+@keyframes lxoin { from { opacity: 0; } } @keyframes lxoled { 0% { opacity: 0; } 12% { opacity: .9; } 20%, 34% { opacity: .12; } 100% { opacity: 1; } }
 .lx-open-txt { position: relative; z-index: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: 0 20px 18px; }
 .lx-open-txt h1 { margin: 0; font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -.03em; overflow-wrap: anywhere; } .lx-open-txt p { margin: 6px 0 0; color: #b9b9c2; font-size: 16px; }
 .lx-book.card { margin-top: 0; padding: 0; background: none !important; border: 0; box-shadow: none; }
@@ -38,18 +40,15 @@ body.lx-open header.top img { box-shadow: none !important; }
 .lx-book .btn { min-height: 56px; margin-top: 18px; border-radius: 18px; font-size: 17px; }
 .lx-promise { margin: 14px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
 .lx-near { margin: 30px 0 10px; font-size: 20px; font-weight: 600; } #bkMap.lx-map { height: 230px !important; margin: 0; border-radius: 20px; }
-.lx-open-hero.studio-car .ph .studio, .lx-open-hero .ph .studio { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; } .lx-open-hero .ph .studio img + img { transition: opacity .5s; } .lx-open-hero .ph.own { aspect-ratio: auto; height: 100%; width: 100%; max-width: none; } .lx-open-hero .ph.own::before { display: none; } .lx-open-hero .ph.own img { object-fit: cover; filter: brightness(.62) saturate(.7); -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+.lx-open-hero .ph .studio { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; } .lx-open-hero .ph.own img { filter: brightness(.62) saturate(.7); -webkit-mask-image: linear-gradient(#000 40%, transparent) !important; mask-image: linear-gradient(#000 40%, transparent) !important; }
 /* chauffeur : phares éteints hors ligne, allumage au passage en ligne */
-.lx-drv .ph img:first-child { filter: brightness(.62); transition: filter .9s; } .lx-drv.lit .ph img:first-child { filter: none; } .lx-drv .ph .studio img + img { opacity: 0; animation: none; } .lx-drv.lit .ph .studio img + img { opacity: 1; } .lx-drv.ignite .ph .studio img + img { animation: lxoled 1.5s both; }
+.lx-drv .ph .studio img + img { opacity: 0; transition: opacity .7s; } .lx-drv.lit .ph .studio img + img { opacity: 1; } .lx-drv.ignite .ph .studio img + img { animation: lxoled 1.5s both; }
 .lx-drive .avail { margin: 0; padding: 16px 18px; border-radius: 20px; border-color: var(--line2) !important; transition: background .4s, color .4s; } .lx-drive .avail strong { font-size: 19px; } .lx-drive .avail.on { background: #f5f5f7 !important; color: #0a0a0b; } .lx-drive .avail.on strong { color: #0a0a0b; } .lx-drive .avail.on small { color: #55555d; } .lx-drive .avail.on input.tg:checked { background: #0a0a0b !important; } .lx-drive .avail.on input.tg:checked::after { background: #fff !important; }
 .lx-drive .stats.card { margin: 18px 0 8px; padding: 8px 2px; background: none !important; border: 0; box-shadow: none; } .lx-drive .stats strong { font-size: 28px; font-weight: 500; letter-spacing: -.03em; } .lx-drive .stats span { font-size: 13px; } .lx-drive .stats > div { padding: 2px 12px; } .lx-drive .stats > div:first-child { padding-left: 0; }
 .lx-drive #homeMap { border-radius: 20px; margin-bottom: 0; } .lx-drive .section-title { font-size: 20px; margin-top: 26px; }
 /* administrateur */
-.lx-open-hero.lx-adm { height: auto; min-height: 0; padding-bottom: 6px; } .lx-adm .car { flex: 0 0 auto; padding: 8px 0 0; } .lx-adm .lx-open-txt { padding: 0 20px; }
-/* trois voitures de trois quarts, tournées du même côté : Range Rover devant, puis BMW, puis Classe S (photo retournée) */
-.lx-open-hero .ph.fleet { width: min(100%, 480px); aspect-ratio: 100 / 47; } .lx-open-hero .ph.fleet::before { left: -8%; right: -8%; bottom: -4%; height: 54%; background: radial-gradient(closest-side, #000 48%, transparent); } .lx-open-hero .fleet > span { position: absolute; }
-.fleet .f1 { left: 54.5%; top: 14%; width: 44%; aspect-ratio: 1040 / 492; transform: scaleX(-1); } .fleet .f2 { left: 29%; top: 17%; width: 48%; aspect-ratio: 1040 / 492; } .fleet .f3 { left: 1.5%; top: 14%; width: 51%; aspect-ratio: 1000 / 634; }
-.fleet .f1 .base, .fleet .f2 .base { filter: brightness(.8); } .lx-open-hero .fleet .f1 .led { animation-delay: .5s; } .lx-open-hero .fleet .f2 .led { animation-delay: 1s; } .lx-open-hero .fleet .f3 .led { animation-delay: 1.6s; } .lx-adm .hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .lx-adm .hd h1 { font-size: 24px; font-weight: 500; } .lx-adm .hd p { font-size: 14px; } .lx-adm .hd p::first-letter { text-transform: uppercase; }
+.lx-open-hero.lx-adm { padding-bottom: 6px; } .lx-adm .lx-open-txt { padding: 0 20px; }
+.lx-adm .hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .lx-adm .hd h1 { font-size: 24px; font-weight: 500; } .lx-adm .hd p { font-size: 14px; } .lx-adm .hd p::first-letter { text-transform: uppercase; }
 .lx-adm .ca { display: block; margin: 20px 0 0; padding: 0; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; } .lx-adm .ca b { display: block; font-size: clamp(56px, 17vw, 76px); font-weight: 200; line-height: 1; letter-spacing: -.055em; } .lx-adm .ca small { display: block; margin-top: 8px; color: #b9b9c2; font-size: 15px; }
 .lx-adm .live { background: rgba(255, 255, 255, .07); border-color: transparent; font-weight: 500; }
 .lx-curve { display: block; width: 100%; height: 104px; margin-top: 18px; overflow: visible; } .lx-days { display: grid; grid-template-columns: repeat(7, 1fr); margin: 4px calc(-100% / 14) 0; color: #8d8d95; font-size: 12px; text-align: center; } .lx-days :last-child { color: #fff; } .lx-week { display: flex; justify-content: space-between; margin: 14px 0 0; color: #b9b9c2; font-size: 14px; } .lx-week strong { color: #fff; font-weight: 600; }
@@ -57,9 +56,9 @@ body.lx-open header.top img { box-shadow: none !important; }
 .lx-board .kpis { grid-template-columns: repeat(3, 1fr); gap: 0; margin: 16px 0 6px; padding: 16px 0; border: solid var(--line); border-width: 1px 0; } .lx-board .kpi { padding: 0 12px; background: none !important; border: 0; border-left: 1px solid var(--line); border-radius: 0; } .lx-board .kpi:nth-child(2) { padding-left: 0; border-left: 0; } .lx-board .kpi::after, .lx-board .kpi .ic, .lx-board .kpi:first-child { display: none; } .lx-board .kpi strong { font-size: 25px; font-weight: 500; } .lx-board .kpi > span { display: block; margin-top: 4px; font-size: 13px; line-height: 1.3; }
 .lx-board .section-title { font-size: 20px; margin-top: 28px; } .lx-board .mapcard { border-radius: 20px; } .lx-board .mapcard .pill { background: rgba(20, 20, 23, .9); border-color: rgba(255, 255, 255, .12); } .lx-board .empty-hero .art { width: 60px; height: 60px; background: rgba(255, 255, 255, .05); border-color: transparent; box-shadow: none; color: var(--text); }
 .still * { animation: none !important; }
-.lx-login.hero { padding: 0; text-align: left; } .lx-login .lx-open-hero { height: clamp(320px, 46svh, 430px); }
+.lx-login.hero { padding: 0; text-align: left; }
 .lx-login ~ .card { margin-top: 4px; background: none !important; border: 0; box-shadow: none; padding: 0 4px; }
-@media (max-height: 700px) { .lx-open-hero { height: 300px; } .lx-open-txt h1 { font-size: 28px; } }
+@media (max-height: 700px) { .lx-open-txt h1 { font-size: 28px; } }
 @media (prefers-reduced-motion: reduce) { .lx-open-hero * { animation: none !important; } }`;
 document.head.appendChild(css);
 
@@ -68,11 +67,7 @@ function opening(title, sub, car = "classe-e") {
   const h = document.createElement("section"); h.className = "lx-open-hero";
   h.innerHTML = `<canvas aria-hidden="true"></canvas><div class="car"><div class="ph"></div></div><div class="lx-open-txt"><h1></h1><p></p></div>`;
   h.querySelector("h1").textContent = title; h.querySelector("p").textContent = sub;
-  if (car === "fleet") Promise.all(["classe-s", "i5", "range"].map(loadCar)).then((all) => {
-    const ph = h.querySelector(".ph"); ph.classList.add("fleet");
-    ph.innerHTML = all.map((c, i) => `<span class="f${i + 1}"><img class="base" src="${c.photo}" alt=""><img class="led" src="${c.on}" alt=""></span>`).join("");
-  }).catch(() => {});
-  else if (car) loadCar(car).then((c) => { h.querySelector(".ph").innerHTML = `<img class="base" src="${c.photo}" alt=""><img class="led" src="${c.on}" alt="">`; }).catch(() => {});
+  if (car) loadCar(car).then((c) => { h.querySelector(".ph").innerHTML = `<img class="base" src="${c.photo}" alt=""><img class="led" src="${c.on}" alt="">`; }).catch(() => {});
   h.light = { c: [.82, .88, 1], e: .35 };
   requestAnimationFrame(() => { if (h.isConnected) fog(h.querySelector("canvas"), h.light); });
   return h;
@@ -152,7 +147,7 @@ function dressAdmin(head) {
   const app = q("#app"), box = document.createElement("div"); box.className = "lx-board"; box.append(...app.childNodes);
   const kpi = box.querySelector(".kpi"), bars = [...box.querySelectorAll(".bars7 > div")], chart = box.querySelector(".bars7").closest(".card");
   const vals = bars.map((b) => { const i = b.querySelector("i"); return i.classList.contains("zero") ? 0 : parseFloat(i.style.height); });
-  const hero = keep(() => { const h = opening("", "", "fleet"); h.classList.add("lx-adm"); return h; }), txt = hero.querySelector(".lx-open-txt");
+  const hero = keep(() => { const h = opening("", "", "flotte"); h.classList.add("lx-adm"); return h; }), txt = hero.querySelector(".lx-open-txt");
   const who = head.querySelector("h1").textContent.trim().split(/\s+/).slice(1).join(" ");
   const html = `<div class="hd"><div><h1>${esc(hello(who))}</h1><p>${esc(head.querySelector(".muted").textContent)}</p></div>${head.querySelector(".live").outerHTML}</div>
     <button type="button" class="ca"><b>${esc(kpi.querySelector("strong").textContent)}</b><small>${esc(kpi.querySelector(":scope > span").textContent)}</small></button>
@@ -179,7 +174,7 @@ const DRIVER = /chauffeur/.test(location.pathname), ADMIN = /admin/.test(locatio
 function dressLogin(hero) {
   hero.classList.add("lx-login");
   hero.replaceChildren(opening(ADMIN ? "Administration" : DRIVER ? (EN ? "Driver space" : "Espace chauffeur") : EN ? "Your private driver" : "Votre chauffeur privé",
-    ADMIN ? (EN ? "Drivers, rides and revenue" : "Chauffeurs, courses et revenus") : DRIVER ? (EN ? "Your rides, your earnings" : "Vos courses, vos revenus") : EN ? "In Paris and Île-de-France" : "À Paris et en Île-de-France", ADMIN ? "fleet" : undefined));
+    ADMIN ? (EN ? "Drivers, rides and revenue" : "Chauffeurs, courses et revenus") : DRIVER ? (EN ? "Your rides, your earnings" : "Vos courses, vos revenus") : EN ? "In Paris and Île-de-France" : "À Paris et en Île-de-France", ADMIN ? "flotte" : undefined));
 }
 function dress() {
   const map = q("#app > #bkMap:not(.lx-map)"), login = q("#app > .hero:not(.lx-login)"), avail = q("#app > .avail #avail"), adm = q("#app > .adm-hello");

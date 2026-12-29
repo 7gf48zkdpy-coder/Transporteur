@@ -1,5 +1,5 @@
 // Transporteur VTC — photo du modèle selon le véhicule du chauffeur (marque + modèle enregistrés dans son espace).
-// Ajouter un modèle : deux images car-<clé>.webp (voiture détourée) et car-<clé>-on.webp (phares) et une ligne ici. La vraie photo du chauffeur passe toujours avant.
+// Ajouter un modèle : deux photos montées de nuit, place Vendôme : scene-<clé>.webp (phares éteints) et scene-<clé>-on.webp (phares allumés, même cadrage), et une ligne ici. La vraie photo du chauffeur passe toujours avant.
 export const MODELS = [
   // Le Captur est une vraie voiture de l'équipe : son image vient de la photo du chauffeur (ci-dessous), pas du nom du modèle.
   { key: "captur", name: "Renault Captur", re: null },
@@ -11,7 +11,7 @@ export const modelOf = (text) => MODELS.find((m) => m.re?.test(String(text || ""
 const ready = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(src); i.onerror = ko; i.src = src; });
 /** Charge les deux images ; échoue si l'une manque (l'appli s'affiche alors sans voiture). */
 export async function loadCar(key) {
-  const [photo, on] = await Promise.all([ready(`car-${key}.webp`), ready(`car-${key}-on.webp`)]);
+  const [photo, on] = await Promise.all([ready(`scene-${key}.webp`), ready(`scene-${key}-on.webp`)]);
   return { photo, on };
 }
 /** Photos de chauffeurs déjà passées en rendu de nuit : nom du fichier envoyé → clé. Une nouvelle photo reprend l'affichage normal. */
@@ -24,5 +24,5 @@ const html = async (key) => {
 export const keyFor = (url, text) => url ? RETOUCHED[String(url).split("/").pop()] || null : modelOf(text);
 /** Rendu de nuit de la photo d'un chauffeur, ou null si elle n'a pas été retouchée. */
 export const retouchedHtml = (url) => html(RETOUCHED[String(url || "").split("/").pop()]);
-/** Photo (voiture détourée, phares allumés) pour « marque modèle », ou null si le modèle n'est pas connu. */
+/** Scène de nuit (phares allumés) pour « marque modèle », ou null si le modèle n'est pas connu. */
 export const studioHtml = (text) => html(modelOf(text));

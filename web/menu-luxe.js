@@ -142,18 +142,16 @@ button.lx-svc { cursor: pointer; }
 .lx-price { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--text); } .lx-price.free { color: var(--ok); }
 .lx-cab { position: fixed; inset: 0; z-index: 1600; display: flex; flex-direction: column; align-items: center; overflow: hidden auto; background: #040405; color: #f5f5f7; padding: calc(16px + env(safe-area-inset-top)) 22px calc(18px + env(safe-area-inset-bottom)); animation: cfade .5s ease-out; }
 .lx-cab > * { position: relative; width: 100%; max-width: 420px; flex: 0 0 auto; }
-.lx-cab > canvas.fog { position: absolute; inset: 0; max-width: none; height: 100%; pointer-events: none; }
+.lx-cab > canvas.fog { position: absolute; z-index: 1; inset: 0; max-width: none; height: 100%; pointer-events: none; mix-blend-mode: screen; } .lx-cab > header, .lx-cab > .lx-panel, .lx-cab > .lx-tabs, .lx-cab > footer { z-index: 2; }
 .lx-cab header { display: flex; align-items: center; justify-content: space-between; } .lx-cab h2 { margin: 0; font-size: 20px; font-weight: 500; }
 .lx-cab .iconbtn { background: rgba(255, 255, 255, .06); border-color: transparent; }
 .lx-cab header small { display: block; color: #8d8d95; font-size: 13px; }
-.lx-cab .car { flex: 1 1 130px; min-height: 126px; display: flex; align-items: center; justify-content: center; touch-action: pan-y; }
-.lx-cab .car .ph { position: relative; width: min(100%, 390px); aspect-ratio: 1040 / 492; margin-top: 14px; }
-.lx-cab .car .ph > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.lx-cab .car .ph::before { content: ""; position: absolute; left: 3%; right: 1%; bottom: -7%; height: 34%; border-radius: 50%; background: radial-gradient(closest-side, #000 35%, transparent); opacity: .9; }
-.lx-cab .car .base { animation: lxrim 1.1s ease-out both; }
-.lx-cab .car .led { animation: lxled 1.7s .35s both; mix-blend-mode: screen; }
-.lx-cab .car .tint { background: linear-gradient(180deg, var(--t), transparent 62%); mix-blend-mode: overlay; opacity: .55; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; transition: opacity .6s; }
-.lx-cab .car .mirror { top: 91%; transform: scaleY(-1); opacity: .2; filter: blur(3px); -webkit-mask-image: linear-gradient(transparent 62%, #000); mask-image: linear-gradient(transparent 62%, #000); }
+.lx-cab > .car { position: static; flex: 1 1 130px; min-height: 126px; }
+/* scène de nuit plein cadre, fondue dans l'écran ; la brume (couleur de la température) passe devant */
+.lx-cab .ph { position: absolute; top: 0; left: 50%; width: min(100%, 560px); height: min(92.3vw, 517px, 43svh); transform: translateX(-50%); -webkit-mask-image: linear-gradient(#000 74%, transparent 97%); mask-image: linear-gradient(#000 74%, transparent 97%); }
+.lx-cab .ph > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 82%; display: block; pointer-events: none; }
+.lx-cab:has(.ph img) > canvas.fog { opacity: .24; }
+.lx-cab .car .base { animation: lxrim 1.1s ease-out both; } .lx-cab .car .led { animation: lxled 1.7s .35s both; }
 @keyframes lxled { 0% { opacity: 0; } 12% { opacity: .9; } 20%, 34% { opacity: .15; } 100% { opacity: 1; } } @keyframes lxrim { from { opacity: 0; } }
 .lx-panel { height: 296px; } .lx-panel > .in { height: 100%; display: flex; flex-direction: column; align-items: center; animation: lxrim .5s ease-out; }
 .lx-stage { flex: 1; min-height: 0; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; } .lx-stage canvas { width: 100%; height: 170px; }
@@ -177,7 +175,7 @@ button.lx-svc { cursor: pointer; }
 .lx-pick.lx-ride { margin: 12px 0; } .lx-pick.lx-ride.new { background: #f5f5f7; border-color: #f5f5f7; color: #0a0a0b; font-weight: 600; } .lx-pick.lx-ride.new small { color: #55555d; font-weight: 400; } .lx-pick.lx-ride.new .chev { color: #55555d; }
 .lx-dispo button small { display: block; font-size: 12px; font-weight: 400; opacity: .75; } .lx-hint { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; } .lx-hint svg.i { flex: 0 0 auto; width: 19px; height: 19px; margin-top: 1px; }
 .lx-opts { margin: 12px 0; padding: 14px 16px; border: 1px solid var(--line2); border-radius: 16px; background: var(--card2); } .lx-opts strong { font-size: 16px; } .lx-opts ul { margin: 8px 0 0; padding: 0 0 0 18px; line-height: 1.55; } .lx-opts p { display: flex; justify-content: space-between; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
-.lx-cab .car .ph.own img { object-fit: cover; -webkit-mask-image: radial-gradient(ellipse 72% 70% at 50% 50%, #000 55%, transparent); mask-image: radial-gradient(ellipse 72% 70% at 50% 50%, #000 55%, transparent); } .lx-cab .car .ph.own::before { display: none; }
+.lx-cab .ph.own img { filter: brightness(.7) saturate(.75); }
 .lx-pick .chev { color: var(--muted); display: flex; }`;
 document.head.appendChild(css);
 
@@ -396,7 +394,7 @@ function openCabin(ride, onDone) {
   el.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => show(b.dataset.tab));
   // la voiture du chauffeur : rendu de nuit si on l'a, sinon sa photo ; sans photo, on laisse la lumière seule
   const box = $q(".car .ph");
-  if (ride.car) loadCar(ride.car).then((c) => { box.innerHTML = `<img class="base" src="${c.photo}" alt="${esc(ride.name)}"><i class="tint" style="-webkit-mask-image:url(${c.photo});mask-image:url(${c.photo})"></i><img class="led" src="${c.on}" alt=""><img class="mirror" src="${c.photo}" alt="">`; }).catch(() => {});
+  if (ride.car) loadCar(ride.car).then((c) => { box.innerHTML = `<img class="base" src="${c.photo}" alt="${esc(ride.name)}"><img class="led" src="${c.on}" alt="">`; }).catch(() => {});
   else if (ride.photo) { box.classList.add("own"); box.innerHTML = `<img src="${esc(ride.photo)}" alt="${esc(ride.name)}">`; }
   else box.remove();
   el.addEventListener("dblclick", (e) => e.preventDefault());
