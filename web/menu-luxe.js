@@ -93,6 +93,10 @@ const HERO = `<svg class="lx-man" viewBox="18 0 390 250" preserveAspectRatio="xM
 
 const css = document.createElement("style");
 css.textContent = `
+/* pas de zoom ni de sélection quand on appuie vite plusieurs fois (iPhone) ; le zoom à deux doigts reste possible */
+button, a, label, select, .vehicle, .list-row { touch-action: manipulation; }
+.lx-cab, .lx-cab *:not(input) { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.lx-cab .lx-dial, .lx-cab .lx-dial * { touch-action: none; } .lx-cab .car, .lx-cab .car * { touch-action: pan-y; } .lx-cab .lx-list, .lx-cab .lx-list *:not(input) { touch-action: pan-y; }
 .drawer.luxe { width: min(390px, 90vw); padding: 0 0 calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border-right-color: var(--line2); animation-duration: .32s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
 .luxe .lx-hero { position: relative; flex: 0 0 auto; height: calc(232px + env(safe-area-inset-top)); overflow: hidden; }
 .luxe .lx-man { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
@@ -394,6 +398,7 @@ function openCabin(onDone) {
   let x0 = null; const car = $q(".car");
   car.onpointerdown = (e) => { x0 = e.clientX; };
   car.onpointerup = (e) => { if (x0 == null) return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) < 40) return; const i = MODELS.findIndex((m) => m.key === shown); showCar(MODELS[(i + (d < 0 ? 1 : MODELS.length - 1)) % MODELS.length].key); };
+  el.addEventListener("dblclick", (e) => e.preventDefault());
   const close = closable(() => el.remove());
   $q("[data-x]").onclick = close;
   $q("[data-ok]").onclick = () => {
