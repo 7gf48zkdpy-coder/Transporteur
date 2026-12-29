@@ -5,6 +5,7 @@
 // Les photos sont rangées dans le dossier public « avatars/<id du chauffeur>/ » et l'adresse est gardée dans vehicles.photo_url.
 import { sb, toast, esc, busy } from "./core.js";
 import { studioHtml, retouchedHtml } from "./car-models.js";
+import { fog } from "./menu-luxe.js";
 
 const css = document.createElement("style");
 css.textContent = `
@@ -20,9 +21,11 @@ css.textContent = `
 .person .veh-thumb { width: 96px; height: 56px; }
 .studio { position: relative; display: block; width: 100%; aspect-ratio: 1040 / 492; } .studio img { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; object-fit: contain !important; border-radius: 0 !important; -webkit-mask-image: none !important; mask-image: none !important; }
 .studio img + img { mix-blend-mode: screen; }
-.veh-photo .studio { position: absolute; inset: 8% 4%; width: auto; aspect-ratio: auto; } .veh-photo.is-studio { background: radial-gradient(80% 70% at 50% 45%, #34343b, #09090b 75%); }
+.veh-photo .studio { position: absolute; inset: 8% 4%; width: auto; aspect-ratio: auto; } .veh-photo.is-studio { background: #040405 url(nuages.webp) center / cover; }
+.veh-sky, .veh-sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .veh-sky .car { position: absolute; inset: 0 0 4%; }
+.veh-photo .studio::before, .veh-hero .studio::before { content: ""; position: absolute; left: 8%; right: 8%; bottom: 0; height: 30%; border-radius: 50%; background: radial-gradient(closest-side, #000 40%, transparent); }
 .veh-photo .ex { position: absolute; left: 14px; top: 11px; color: #a2a2ab; font-size: 12px; }
-.veh-hero { margin: 4px 0 2px; padding: 8px 10px 4px; border-radius: 16px; background: radial-gradient(75% 80% at 50% 45%, #303036, transparent 78%); } .veh-hero .studio { max-width: 330px; margin: 0 auto; }
+.veh-hero { margin: 4px 0 2px; padding: 8px 10px 4px; border-radius: 16px; background: #040405 url(nuages.webp) center / cover; } .veh-hero .studio { max-width: 330px; margin: 0 auto; }
 .veh-plate { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 8px; background: #13244a; color: #cfe0ff; font-size: 13px; font-weight: 600; letter-spacing: .02em; }`;
 document.head.appendChild(css);
 
@@ -76,8 +79,10 @@ async function enhanceVehicleForm(form) {
   const draw = (url) => {
     const st = (url || null) === first ? studio : null;
     box.classList.toggle("is-studio", !!st);
-    box.innerHTML = st ? `${st}${url ? "" : '<span class="ex">Photo du modèle</span>'}` : url ? `<img src="${esc(url)}" alt="Photo du véhicule">`
+    box.innerHTML = st ? `<div class="veh-sky"><canvas aria-hidden="true"></canvas><i class="car"></i></div>${st}${url ? "" : '<span class="ex">Photo du modèle</span>'}` : url ? `<img src="${esc(url)}" alt="Photo du véhicule">`
       : `<div class="ph">${CAR}<span>${v ? "Ajoutez une photo de votre voiture" : "Enregistrez d'abord votre véhicule"}</span></div>`;
+    // mêmes nuages que sur l'accueil, derrière la voiture
+    if (st) requestAnimationFrame(() => { const cv = box.querySelector(".veh-sky canvas"); if (cv) fog(cv, { c: [.82, .88, 1], e: .35 }); });
     if (v) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "btn"; b.textContent = url ? "Changer la photo" : "Ajouter une photo";

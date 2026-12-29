@@ -40,7 +40,7 @@ body.lx-open header.top img { box-shadow: none !important; }
 .lx-near { margin: 30px 0 10px; font-size: 20px; font-weight: 600; } #bkMap.lx-map { height: 230px !important; margin: 0; border-radius: 20px; }
 .lx-open-hero.studio-car .ph .studio, .lx-open-hero .ph .studio { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; } .lx-open-hero .ph .studio img + img { transition: opacity .5s; } .lx-open-hero .ph.own { aspect-ratio: auto; height: 100%; width: 100%; max-width: none; } .lx-open-hero .ph.own::before { display: none; } .lx-open-hero .ph.own img { object-fit: cover; filter: brightness(.62) saturate(.7); -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
 /* chauffeur : phares éteints hors ligne, allumage au passage en ligne */
-.lx-drv .ph img:first-child { filter: brightness(.5); transition: filter .9s; } .lx-drv.lit .ph img:first-child { filter: none; } .lx-drv .ph .studio img + img { opacity: 0; animation: none; } .lx-drv.lit .ph .studio img + img { opacity: 1; } .lx-drv.ignite .ph .studio img + img { animation: lxoled 1.5s both; }
+.lx-drv .ph img:first-child { filter: brightness(.62); transition: filter .9s; } .lx-drv.lit .ph img:first-child { filter: none; } .lx-drv .ph .studio img + img { opacity: 0; animation: none; } .lx-drv.lit .ph .studio img + img { opacity: 1; } .lx-drv.ignite .ph .studio img + img { animation: lxoled 1.5s both; }
 .lx-drive .avail { margin: 0; padding: 16px 18px; border-radius: 20px; border-color: var(--line2) !important; transition: background .4s, color .4s; } .lx-drive .avail strong { font-size: 19px; } .lx-drive .avail.on { background: #f5f5f7 !important; color: #0a0a0b; } .lx-drive .avail.on strong { color: #0a0a0b; } .lx-drive .avail.on small { color: #55555d; } .lx-drive .avail.on input.tg:checked { background: #0a0a0b !important; } .lx-drive .avail.on input.tg:checked::after { background: #fff !important; }
 .lx-drive .stats.card { margin: 18px 0 8px; padding: 8px 2px; background: none !important; border: 0; box-shadow: none; } .lx-drive .stats strong { font-size: 28px; font-weight: 500; letter-spacing: -.03em; } .lx-drive .stats span { font-size: 13px; } .lx-drive .stats > div { padding: 2px 12px; } .lx-drive .stats > div:first-child { padding-left: 0; }
 .lx-drive #homeMap { border-radius: 20px; margin-bottom: 0; } .lx-drive .section-title { font-size: 20px; margin-top: 26px; }
@@ -130,7 +130,7 @@ function dressDriver(avail) {
   const lit = (on, spark) => {
     if (on && spark && !hero.classList.contains("lit")) { hero.classList.remove("still"); hero.classList.add("ignite"); setTimeout(() => hero.classList.add("still"), 1700); }
     if (!on) hero.classList.remove("ignite");
-    hero.classList.toggle("lit", on); hero.light.e = on ? .35 : 0; hero.light.c = on ? [.82, .88, 1] : [.3, .32, .37];
+    hero.classList.toggle("lit", on); hero.light.e = on ? .35 : .2; hero.light.c = on ? [.82, .88, 1] : [.58, .63, .74];
     hero.querySelector(".lx-open-txt p").textContent = on ? (EN ? "Your car is visible to clients." : "Votre voiture est visible des clients.") : (EN ? "Ready to hit the road?" : "Prêt à prendre la route ?");
   };
   lit(avail.checked, true); if (fresh) hero.classList.remove("still");
