@@ -4,7 +4,7 @@
 //  • Chauffeur : sa voiture ; les phares s'allument quand il est en ligne.
 //  • Administrateur : le chiffre d'affaires du jour et la courbe des 7 derniers jours.
 import { sb, lang, icon, esc, currentProfile } from "./core.js";
-import { MODELS, loadCar, retouchedHtml, studioHtml } from "./car-models.js";
+import { loadCar, retouchedHtml, studioHtml } from "./car-models.js";
 import { fog, hello, heroHtml } from "./menu-luxe.js";
 
 const EN = lang === "en", q = (x) => document.querySelector(x);
@@ -60,7 +60,7 @@ body.lx-open header.top img { box-shadow: none !important; }
 document.head.appendChild(css);
 
 /** Ouverture : voile de lumière, voiture (facultative), puis le texte. */
-function opening(title, sub, car = MODELS[0].key) {
+function opening(title, sub, car = "classe-e") {
   const h = document.createElement("section"); h.className = "lx-open-hero";
   h.innerHTML = `<canvas aria-hidden="true"></canvas><div class="car"><div class="ph"></div></div><div class="lx-open-txt"><h1></h1><p></p></div>`;
   h.querySelector("h1").textContent = title; h.querySelector("p").textContent = sub;
