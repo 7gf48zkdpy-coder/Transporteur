@@ -39,15 +39,12 @@ const SERVICES = [
   { id: "accueil", price: 10, note: "Accueil à la réception de l'hôtel ou aux arrivées, avec pancarte", name: EN ? "Hotel or airport welcome" : "Accueil hôtel ou aéroport",
     desc: EN ? "At reception or arrivals, with your name on a sign." : "À la réception ou aux arrivées, avec une pancarte à votre nom.",
     ic: S('<path d="M4 18h16M5.5 18a6.5 6.5 0 0 1 13 0M12 11.5V8.5M10 8.5h4M3 21h18"/>') },
-  { id: "costume", note: "Chauffeur en costume", name: EN ? "Driver in a suit" : "Chauffeur en costume",
-    desc: EN ? "Dark suit, white shirt and tie." : "Costume sombre, chemise blanche et cravate.",
-    ic: S('<path d="M8 3 4 6v15h16V6l-4-3M8 3l4 9 4-9M8 3h8M12 12v9M10.8 5h2.4l-.5 2.5h-1.4z"/>') },
 ];
 
 const KEY = "services2";
 /** { id: précision } ; la précision est vide quand il n'y en a pas. */
 function picks() {
-  try { const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; }
+  try { const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => SERVICES.some((s) => s.id === k))) : {}; } catch { return {}; }
 }
 function savePicks(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* stockage indisponible */ } }
 const chosenServices = () => { const v = picks(); return SERVICES.filter((s) => s.id in v).map((s) => ({ ...s, detail: String(v[s.id] || "") })); };
@@ -60,6 +57,22 @@ const servicesNote = () => {
   const c = chosenServices(), sum = totalOf(picks());
   return c.length ? (sum ? `SUPPLÉMENT À ENCAISSER : ${sum} €. ` : "") + "Services : " + c.map((s) => s.note + (s.detail ? ` (${s.detail})` : "") + (priceOf(s, s.detail) ? ` +${priceOf(s, s.detail)} €` : "")).join(" ; ") : "";
 };
+const INCLUDED = EN ? "Always included: a driver in a suit." : "Toujours inclus : un chauffeur en costume.";
+/** Relit la note d'une course → { sum, items: [{ s, name, detail, price }] }, ou null si elle ne contient pas de choix. */
+function parseNote(text) {
+  const m = String(text || "").match(/^(?:SUPPLÉMENT À ENCAISSER : (\d+) €\. )?Services : (.+)$/s); if (!m) return null;
+  return { sum: +(m[1] || 0), items: m[2].split(" ; ").map((x) => {
+    const [, note, detail, price] = x.match(/^(.*?)(?: \((.*)\))?(?: \+(\d+) €)?$/s), s = SERVICES.find((o) => o.note === note);
+    return { s, name: s?.name || note, detail: s ? optLabel(s, detail || "") : detail || "", price: +(price || 0) };
+  }) };
+}
+/** Choix du client en évidence : une tuile par réglage. */
+function recapTiles(items) {
+  // nombre impair de petites tuiles : la dernière prend toute la largeur, sans trou dans la grille
+  const small = items.filter((x) => !x.s?.ask), last = small.length % 2 ? small.at(-1) : null;
+  items = [...small, ...items.filter((x) => x.s?.ask)];
+  return `<div class="lx-tiles">${items.map((x) => { const { s, name, detail, price } = x; return `<div class="${s?.ask || x === last ? "wide" : ""}"${s?.climate ? ` style="--t:${tempColor(num(detail) || 21)}" data-hot` : ""}>${s?.ic || icon("star")}<span><small>${esc(name)}</small><span class="val"><strong>${esc(detail || (EN ? "Planned" : "Prévu"))}</strong>${price ? `<b>+${eur(price)}</b>` : ""}</span></span></div>`; }).join("")}</div>`;
+}
 /** Demandes ponctuelles et options payantes : une seule course. Température, musique… restent mémorisées pour la suivante. */
 function clearOnce() { const v = picks(); SERVICES.forEach((s) => { if (s.once || (s.id in v && priceOf(s, v[s.id]))) delete v[s.id]; }); savePicks(v); }
 
@@ -164,6 +177,14 @@ button.lx-svc { cursor: pointer; }
 @media (max-height: 700px) { .lx-panel { height: 256px; } .lx-models button { min-height: 32px; } .lx-tabs { padding: 8px 0 10px; } .lx-cab .car { min-height: 118px; } .lx-dial { max-width: 226px; } .lx-stage canvas { height: 130px; } .lx-ring { width: 150px; height: 150px; } }
 .lx-pick { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .lx-pick .grow { flex: 1; min-width: 0; } .lx-pick small { display: block; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.lx-pick.full { display: block; padding: 16px 14px 14px; border-color: var(--line2); background: linear-gradient(180deg, var(--card2), var(--bg2)); } .lx-pick .hd, .lx-pick .ft { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .lx-pick .hd .grow { font-size: 17px; font-weight: 600; } .lx-pick em { font-style: normal; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; } .lx-pick .ft { margin-top: 12px; color: var(--muted); font-size: 13px; } .lx-pick .ft strong { color: var(--text); font-size: 17px; }
+.lx-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.lx-tiles > div { position: relative; display: flex; align-items: flex-start; gap: 10px; min-height: 64px; padding: 11px 12px; border-radius: 13px; background: rgba(255, 255, 255, .055); color: var(--text); } .lx-tiles > .wide { grid-column: 1 / -1; }
+.lx-tiles > [data-hot] { background: linear-gradient(120deg, color-mix(in srgb, var(--t) 30%, transparent), rgba(255, 255, 255, .05) 80%); }
+.lx-tiles svg.i { width: 20px; height: 20px; margin-top: 2px; stroke-width: 1.5; } .lx-tiles span { flex: 1; min-width: 0; } .lx-tiles small { display: block; color: #a2a2ab; font-size: 12px; line-height: 1.3; } .lx-tiles strong { display: block; margin-top: 2px; font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; } .lx-tiles .val { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .lx-tiles b { color: #c9c9d0; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.lx-recap { padding: 14px 0; border-top: 1px solid var(--line); } .lx-recap h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.lx-due { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 14px; border-radius: 13px; background: #f5f5f7; color: #0a0a0b; font-size: 15px; font-weight: 600; } .lx-due strong { font-size: 20px; }
+.lx-incl { margin: 14px 0 0; color: #a2a2ab; font-size: 14px; }
 .lx-pick .chev { color: var(--muted); display: flex; }`;
 document.head.appendChild(css);
 
@@ -333,7 +354,7 @@ function ribbons(cv, st) {
 const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lxSoft" filterUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="420"><feGaussianBlur stdDeviation="5"/></filter></svg>`;
 
 const TABS = [["clim", EN ? "Climate" : "Climat"], ["son", EN ? "Sound" : "Ambiance"], ["dispo", EN ? "On call" : "À disposition"], ["services", "Services"]];
-const LIST = ["commande", "boisson", "bagages", "accueil", "costume"];
+const LIST = ["commande", "boisson", "bagages", "accueil"];
 
 function openCabin(onDone) {
   if (document.querySelector(".lx-cab")) return;
@@ -369,7 +390,7 @@ function openCabin(onDone) {
   const RING = `<svg class="lx-ring" viewBox="0 0 200 200" width="190" height="190"><circle cx="100" cy="100" r="88" fill="none" stroke="#2b2b31" stroke-width="2"/>${['filter="url(#lxSoft)" stroke="var(--t)"', 'stroke="#fff"'].map((x) => `<circle class="arc" cx="100" cy="100" r="88" pathLength="100" fill="none" stroke-width="2.4" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 100 100)" ${x}/>`).join("")}<text class="lx-hours" x="100" y="120" text-anchor="middle" font-size="58"></text></svg>`;
   const show = (k) => {
     tab = k; const s = by(k);
-    panel.innerHTML = `<div class="in">${k === "services" ? `<div class="lx-list">${LIST.map((x) => row(by(x))).join("")}</div>`
+    panel.innerHTML = `<div class="in">${k === "services" ? `<div class="lx-list">${LIST.map((x) => row(by(x))).join("")}<p class="lx-incl">${INCLUDED}</p></div>`
       : `<div class="lx-stage">${k === "son" ? "<canvas></canvas>" : k === "dispo" ? RING : ""}</div>${s.opts ? `<p class="lx-line">${s.desc}</p>${choice(s)}` : ""}`}</div>`;
     if (k === "clim") climateDial(panel.querySelector(".lx-stage"), num(v.clim) || 21, (d) => { v.clim = `${String(d).replace(".", ",")} °C`; sync(); });
     if (k === "dispo") panel.offsetWidth; // l'anneau part de zéro
@@ -379,8 +400,8 @@ function openCabin(onDone) {
       navigator.vibrate?.(6); sync();
     });
     const ask = panel.querySelector("[data-ask]");
-    panel.querySelectorAll(".lx-svc").forEach((b) => b.onclick = () => { const s = by(b.parentNode.dataset.s); if (s.id in v) delete v[s.id]; else v[s.id] = s.opts?.[0][0] || (s.ask && ask.value.trim()) || ""; sync(); });
-    if (ask) ask.oninput = () => { v.commande = ask.value.trim(); ask.classList.remove("miss"); };
+    panel.querySelectorAll(".lx-svc").forEach((b) => b.onclick = () => { const s = by(b.parentNode.dataset.s); if (s.id in v) delete v[s.id]; else v[s.id] = s.opts?.[0][0] || (s.ask && ask.value.replace(/;/g, ",").trim()) || ""; sync(); });
+    if (ask) ask.oninput = () => { v.commande = ask.value.replace(/;/g, ",").trim(); ask.classList.remove("miss"); };
     sync();
     if (k === "son") ribbons(panel.querySelector("canvas"), st);
   };
@@ -410,16 +431,21 @@ function openCabin(onDone) {
 }
 /** Ligne « Services » du formulaire de réservation. */
 function servicesRow() {
-  const c = chosenServices();
-  return `<button type="button" class="lx-pick" id="svcBtn">${icon("sliders")}<span class="grow">${EN ? "My tailored car" : "Ma voiture sur mesure"}<small>${c.length ? esc(c.map((s) => s.name + (s.detail ? ` (${optLabel(s, s.detail)})` : "")).join(", ")) : (EN ? "Temperature, music, drinks, services" : "Température, musique, boissons, services")}</small></span><span class="chev">${icon("chevR")}</span></button>`;
+  const c = chosenServices(), title = EN ? "My tailored car" : "Ma voiture sur mesure", sum = totalOf(picks());
+  if (!c.length) return `<button type="button" class="lx-pick" id="svcBtn">${icon("sliders")}<span class="grow">${title}<small>${EN ? "Temperature, music, drinks, services" : "Température, musique, boissons, services"}</small></span><span class="chev">${icon("chevR")}</span></button>`;
+  return `<button type="button" class="lx-pick full" id="svcBtn"><span class="hd"><span class="grow">${title}</span><em>${EN ? "Edit" : "Modifier"}</em></span>
+    ${recapTiles(c.map((s) => ({ s, name: s.name, detail: optLabel(s, s.detail), price: priceOf(s, s.detail) })))}
+    <span class="ft"><span>${INCLUDED}</span>${sum ? `<strong>+${eur(sum)}</strong>` : ""}</span></button>`;
 }
+
+const recapHtml = (p, title, due) => `<div class="lx-recap"><h3>${title}</h3>${recapTiles(p.items)}${p.sum ? `<div class="lx-due"><span>${due}</span><strong>${eur(p.sum)}</strong></div>` : ""}</div>`;
 
 // ------------------------------------------------------------------ espace chauffeur
 function openStandards() {
   const m = document.createElement("div"); m.className = "modal";
   m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
   m.innerHTML = `<div><h2 style="margin:0 0 4px;font-size:22px">${EN ? "Dress and service" : "Tenue et service"}</h2>
-    <p class="muted" style="margin:0 0 6px">${EN ? "What clients can request. Their choices appear in the booking note. Collect the supplement shown there, on top of the fare." : "Ce que le client peut demander. Ses choix s'affichent dans la note de la course. Encaissez le supplément indiqué, en plus de la course."}</p>
+    <p class="muted" style="margin:0 0 6px">${EN ? "Suit, white shirt and tie on every ride. Clients can also request the services below. Their choices appear on the ride. Collect the supplement shown there, on top of the fare." : "Costume, chemise blanche et cravate à chaque course. Le client peut aussi demander les services ci-dessous. Ses choix s'affichent sur la course. Encaissez le supplément indiqué, en plus de la course."}</p>
     ${SERVICES.map((s) => `<div class="lx-svc">${s.ic}<span class="grow"><strong>${s.name}</strong><small>${s.desc}</small>${s.opts?.some((o) => o[2]) ? `<b class="lx-price">${s.opts.map((o) => `${optLabel(s, o[0])} ${o[2] ? "+" + eur(o[2]) : "0 €"}`).join(" · ")}</b>` : priceTag(s.price)}</span></div>`).join("")}
     <button class="btn secondary" data-ok>${t("close")}</button></div>`;
   const close = closable(() => m.remove());
@@ -439,6 +465,11 @@ if (/chauffeur/.test(location.pathname)) {
     b.onclick = () => { d.querySelector("#dClose").click(); openStandards(); };
     d.querySelector("#dHelp").before(b);
   }).observe(document.body, { childList: true });
+  // demande et course : la note devient des tuiles lisibles d'un coup d'œil, avec le supplément à encaisser
+  new MutationObserver(() => document.querySelectorAll("#overlay .kv > span:last-child, #overlay p.muted, #app .kv > span:last-child").forEach((n) => {
+    const p = parseNote(n.textContent.replace(/^📝\s*/, "")); if (!p) return;
+    (n.matches("p") ? n : n.parentNode).outerHTML = recapHtml(p, EN ? "Client's choices" : "Les choix du client", EN ? "Supplement to collect" : "Supplément à encaisser");
+  })).observe(document.body, { childList: true, subtree: true });
 }
 
 // ------------------------------------------------------------------ espace client
@@ -499,6 +530,19 @@ if (!/chauffeur|admin/.test(location.pathname)) {
     if (box.dataset.k !== fare + "|" + extra) { box.dataset.k = fare + "|" + extra; box.innerHTML = html; }
   }
   new MutationObserver(() => { if (q("#tMap")) clearOnce(); }).observe(q("#overlay"), { childList: true });
+  // pendant la course : le client retrouve ses choix (relus dans la réservation)
+  let ride = null;
+  const rideNote = () => { if (!ride || Date.now() - ride.at > 60e3) ride = { at: Date.now(), p: (async () => {
+    const { data: { session } } = await sb.auth.getSession(); if (!session) return null;
+    const { data } = await sb.from("bookings").select("notes").eq("client_user_id", session.user.id).in("status", ["REQUESTED", "ACCEPTED", "DRIVER_ARRIVING", "IN_PROGRESS"]).order("created_at", { ascending: false }).limit(1);
+    return parseNote(data?.[0]?.notes);
+  })().catch(() => null) }; return ride.p; };
+  new MutationObserver(async () => {
+    if (!q("#tMap")) { ride = null; return; }
+    if (!q("#tPanel .kv") || q("#tPanel .lx-recap")) return;
+    const p = await rideNote(), kv = q("#tPanel .kv"); if (!p || !kv || q("#tPanel .lx-recap")) return;
+    kv.insertAdjacentHTML("beforebegin", recapHtml(p, EN ? "Your tailored car" : "Votre voiture sur mesure", EN ? "Options, paid to the driver" : "Options, à régler au chauffeur"));
+  }).observe(q("#overlay"), { childList: true, subtree: true });
   const mo = new MutationObserver(() => { install(); notices(); });
   for (const id of ["#top", "#app", "#tabbar"]) mo.observe(q(id), { childList: true, subtree: id === "#app", attributes: id === "#tabbar", attributeFilter: id === "#tabbar" ? ["class"] : undefined });
   install();
