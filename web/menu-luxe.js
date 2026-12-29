@@ -339,7 +339,7 @@ function openCabin(onDone) {
   el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", EN ? "My tailored car" : "Ma voiture sur mesure");
   el.innerHTML = `<canvas class="fog"></canvas><header><div><h2>${EN ? "My tailored car" : "Ma voiture sur mesure"}</h2><small>${EN ? "Model depends on the available driver" : "Modèle selon le chauffeur disponible"}</small></div><button class="iconbtn" data-x aria-label="${t("close")}">${icon("x")}</button></header>
     ${DEFS}<div class="car"><div class="ph"></div></div>
-    <div class="lx-models">${MODELS.map((m) => `<button type="button" data-m="${m.key}">${m.name.replace("Mercedes ", "")}</button>`).join("")}</div><div class="lx-panel"></div>
+    <div class="lx-models">${MODELS.map((m) => `<button type="button" data-m="${m.key}">${m.name.replace(/^(Mercedes|Renault) /, "")}</button>`).join("")}</div><div class="lx-panel"></div>
     <div class="lx-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}">${l}</button>`).join("")}</div>
     <footer><div class="lx-sum" aria-live="polite"></div><button class="btn" data-ok>${EN ? "Confirm" : "Valider"}</button></footer>`;
   const $q = (x) => el.querySelector(x), panel = $q(".lx-panel");
@@ -401,7 +401,7 @@ function openCabin(onDone) {
     if ("commande" in v && !v.commande) { show("services"); const i = $q("[data-ask]"); i.classList.add("miss"); i.focus(); toast(EN ? "Tell us where to collect your order." : "Indiquez où récupérer votre commande.", true); return; }
     savePicks(v); close(); onDone?.();
   };
-  document.body.appendChild(el); show("clim"); showCar("i5"); fog($q(".fog"), st); $q("[data-x]").focus({ preventScroll: true });
+  document.body.appendChild(el); show("clim"); showCar(MODELS[0].key); fog($q(".fog"), st); $q("[data-x]").focus({ preventScroll: true });
 }
 /** Ligne « Services » du formulaire de réservation. */
 function servicesRow() {

@@ -4,7 +4,7 @@
 //  • Pas de photo envoyée ? Si le modèle est connu (car-models.js : BMW i5, Mercedes Classe E, Classe S), on montre la photo du modèle.
 // Les photos sont rangées dans le dossier public « avatars/<id du chauffeur>/ » et l'adresse est gardée dans vehicles.photo_url.
 import { sb, toast, esc, busy } from "./core.js";
-import { studioHtml } from "./car-models.js";
+import { studioHtml, retouchedHtml } from "./car-models.js";
 
 const css = document.createElement("style");
 css.textContent = `
@@ -71,10 +71,12 @@ async function enhanceVehicleForm(form) {
   box.className = "veh-photo";
   form.prepend(box);
   const v = await myVehicle();
-  const studio = v && !v.photo_url ? await studioHtml(`${v.make} ${v.model}`) : null;
+  const first = v?.photo_url || null;
+  const studio = !v ? null : first ? await retouchedHtml(first) : await studioHtml(`${v.make} ${v.model}`);
   const draw = (url) => {
-    box.classList.toggle("is-studio", !url && !!studio);
-    box.innerHTML = !url && studio ? `${studio}<span class="ex">Photo du modèle</span>` : url ? `<img src="${esc(url)}" alt="Photo du véhicule">`
+    const st = (url || null) === first ? studio : null;
+    box.classList.toggle("is-studio", !!st);
+    box.innerHTML = st ? `${st}${url ? "" : '<span class="ex">Photo du modèle</span>'}` : url ? `<img src="${esc(url)}" alt="Photo du véhicule">`
       : `<div class="ph">${CAR}<span>${v ? "Ajoutez une photo de votre voiture" : "Enregistrez d'abord votre véhicule"}</span></div>`;
     if (v) {
       const b = document.createElement("button");
@@ -90,7 +92,9 @@ async function enhanceVehicleRow(row) {
   row.dataset.photo = "1";
   const v = await myVehicle();
   const vic = row.querySelector(".vic");
-  if (v?.photo_url && vic) { vic.className = "veh-thumb"; vic.removeAttribute("style"); vic.innerHTML = `<img src="${esc(v.photo_url)}" alt="">`; }
+  const night = await retouchedHtml(v?.photo_url);
+  if (night && vic) { vic.className = "veh-thumb"; vic.removeAttribute("style"); vic.innerHTML = night; }
+  else if (v?.photo_url && vic) { vic.className = "veh-thumb"; vic.removeAttribute("style"); vic.innerHTML = `<img src="${esc(v.photo_url)}" alt="">`; }
   else if (v && vic) {
     const st = await studioHtml(`${v.make} ${v.model}`);
     if (st) { vic.className = "veh-thumb"; vic.removeAttribute("style"); vic.innerHTML = st; } else vic.remove();
@@ -115,8 +119,9 @@ async function enhanceClientRide(panel) {
   }
   const url = await byPlate.get(plate);
   if (!icon.isConnected) return;
-  if (!url) {
-    const st = await studioHtml(row.querySelector("strong")?.textContent);
+  const night = await retouchedHtml(url);
+  if (!url || night) {
+    const st = night || await studioHtml(row.querySelector("strong")?.textContent);
     if (!icon.isConnected) return;
     icon.remove();
     if (st) { const h = document.createElement("div"); h.className = "veh-hero"; h.innerHTML = st; row.before(h); }
