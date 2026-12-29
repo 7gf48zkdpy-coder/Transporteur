@@ -3,6 +3,7 @@
 // note de la course (champ #notes, masqué par ride-extras.js) : le chauffeur les lit sur la demande et pendant la course.
 // Chauffeur : le menu latéral existant reçoit la même présentation, plus la page « Tenue et service ».
 import { sb, lang, t, esc, icon, toast, euro, toggleLang, currentProfile } from "./core.js";
+import { MODELS, loadCar } from "./car-models.js";
 
 const EN = lang === "en";
 const S = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -128,10 +129,18 @@ button.lx-svc { cursor: pointer; }
 .lx-cab > canvas.fog { position: absolute; inset: 0; max-width: none; height: 100%; pointer-events: none; }
 .lx-cab header { display: flex; align-items: center; justify-content: space-between; } .lx-cab h2 { margin: 0; font-size: 20px; font-weight: 500; }
 .lx-cab .iconbtn { background: rgba(255, 255, 255, .06); border-color: transparent; }
-.lx-cab .car { flex: 1 1 130px; min-height: 120px; overflow: visible; }
-.lx-cab .car .led { animation: lxled 1.7s .25s both; } .lx-cab .car .rim { animation: lxrim 1.8s .6s ease-out both; }
+.lx-cab header small { display: block; color: #8d8d95; font-size: 13px; }
+.lx-cab .car { flex: 1 1 130px; min-height: 126px; display: flex; align-items: center; justify-content: center; touch-action: pan-y; }
+.lx-cab .car .ph { position: relative; width: min(100%, 390px); aspect-ratio: 1040 / 492; margin-top: 14px; }
+.lx-cab .car .ph > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.lx-cab .car .ph::before { content: ""; position: absolute; left: 3%; right: 1%; bottom: -7%; height: 34%; border-radius: 50%; background: radial-gradient(closest-side, #000 35%, transparent); opacity: .9; }
+.lx-cab .car .base { animation: lxrim 1.1s ease-out both; }
+.lx-cab .car .led { animation: lxled 1.7s .35s both; mix-blend-mode: screen; }
+.lx-cab .car .tint { background: linear-gradient(180deg, var(--t), transparent 62%); mix-blend-mode: overlay; opacity: .55; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; transition: opacity .6s; }
+.lx-cab .car .mirror { top: 91%; transform: scaleY(-1); opacity: .2; filter: blur(3px); -webkit-mask-image: linear-gradient(transparent 62%, #000); mask-image: linear-gradient(transparent 62%, #000); }
+.lx-models { display: flex; justify-content: center; gap: 22px; } .lx-models button { min-height: 40px; padding: 0 4px; background: none; border: 0; color: #85858e; font: inherit; font-size: 13px; cursor: pointer; } .lx-models button[aria-pressed="true"] { color: #fff; text-decoration: underline; text-decoration-color: var(--t); text-underline-offset: 7px; }
 @keyframes lxled { 0% { opacity: 0; } 12% { opacity: .9; } 20%, 34% { opacity: .15; } 100% { opacity: 1; } } @keyframes lxrim { from { opacity: 0; } }
-.lx-panel { height: 304px; } .lx-panel > .in { height: 100%; display: flex; flex-direction: column; align-items: center; animation: lxrim .5s ease-out; }
+.lx-panel { height: 296px; } .lx-panel > .in { height: 100%; display: flex; flex-direction: column; align-items: center; animation: lxrim .5s ease-out; }
 .lx-stage { flex: 1; min-height: 0; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; } .lx-stage canvas { width: 100%; height: 170px; }
 .lx-line { margin: 0 0 12px; color: #a2a2ab; font-size: 14px; text-align: center; }
 .lx-choice { display: flex; width: 100%; } .lx-choice button { flex: 1; min-height: 48px; padding: 4px 2px; background: none; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .14); color: #92929a; font: inherit; font-size: 15px; cursor: pointer; transition: color .3s; position: relative; }
@@ -148,6 +157,7 @@ button.lx-svc { cursor: pointer; }
 .lx-tabs button.has::after { content: ""; position: absolute; top: 4px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #fff; box-shadow: 0 0 9px 2px var(--t); }
 .lx-cab button:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
 .lx-cab footer { display: flex; align-items: center; gap: 16px; } .lx-cab footer .btn { margin: 0; flex: 1; } .lx-sum { min-width: 92px; color: #a2a2ab; font-size: 13px; } .lx-sum strong { display: block; color: #fff; font-size: 20px; font-weight: 500; line-height: 1.2; }
+@media (max-height: 700px) { .lx-panel { height: 256px; } .lx-models button { min-height: 32px; } .lx-tabs { padding: 8px 0 10px; } .lx-cab .car { min-height: 118px; } .lx-dial { max-width: 226px; } .lx-stage canvas { height: 130px; } .lx-ring { width: 150px; height: 150px; } }
 .lx-pick { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .lx-pick .grow { flex: 1; min-width: 0; } .lx-pick small { display: block; color: var(--muted); font-size: 13px; line-height: 1.35; }
 .lx-pick .chev { color: var(--muted); display: flex; }`;
@@ -263,9 +273,9 @@ function fog(cv, st) {
       vec2 q=vec2(x*1.7,y*2.6);float w=f(q+vec2(t*.05,t*.02)),s=f(q*1.4+w*2.1+vec2(-t*.07,t*.03));
       float silk=pow(smoothstep(.28,.85,s),1.6);
       float m=exp(-(x*x*3.2+(y-.1)*(y-.1)*9.));
-      float g=exp(-abs(y+.245)*17.)*exp(-x*x*5.);
+      float g=exp(-abs(y+.19)*17.)*exp(-x*x*4.);
       float low=exp(-max(-y-.2,0.)*3.4);
-      vec3 k=vec3(.016,.016,.019)+c*(m*(.10+silk*(.62+e*.35))+g*(.13+.16*w))*low;
+      vec3 k=vec3(.016,.016,.019)+c*(m*(.13+silk*(.70+e*.35))+g*(.13+.16*w))*low;
       k+=(h(gl_FragCoord.xy*.01+fract(t))-.5)*.014;gl_FragColor=vec4(pow(max(k,0.),vec3(.92)),1.);}`));
   gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { cv.remove(); return; }
@@ -315,35 +325,8 @@ function ribbons(cv, st) {
   requestAnimationFrame(frame);
 }
 
-/** Berline vue de face, dans l'ombre : on ne voit que ses reflets et ses phares (dessin original, sans marque). */
-const MIR = 'transform="matrix(-1 0 0 1 400 0)"';
-const both = (id) => `<use href="#${id}"/><use href="#${id}" ${MIR}/>`;
-const GLASS = "M200 48C232 48 254 51 266 59C278 69 290 85 297 97C270 103 235 105 200 105S130 103 103 97C110 85 122 69 134 59C146 51 168 48 200 48z";
-const CAR = `<svg class="car" viewBox="20 22 360 216" aria-hidden="true"><defs>
-    <filter id="lxSoft" filterUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="420"><feGaussianBlur stdDeviation="5"/></filter><filter id="lxWide" filterUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="420"><feGaussianBlur stdDeviation="15"/></filter><filter id="lxTiny" filterUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="420"><feGaussianBlur stdDeviation="1.8"/></filter>
-    <linearGradient id="lxRim" x1="200" y1="0" x2="352" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset=".85" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient>
-    <linearGradient id="lxPaint" x1="0" y1="38" x2="0" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0b0b0d"/><stop offset=".45" stop-color="#101013"/><stop offset=".62" stop-color="#08080a"/><stop offset="1" stop-color="#030303"/></linearGradient>
-    <linearGradient id="lxCabin" x1="0" y1="48" x2="0" y2="105" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--t)" stop-opacity=".03"/><stop offset="1" stop-color="var(--t)" stop-opacity=".42"/></linearGradient>
-    <linearGradient id="lxHood" x1="0" y1="100" x2="0" y2="138" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    <linearGradient id="lxSide" x1="262" y1="0" x2="348" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".13"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    <linearGradient id="lxShade" x1="0" y1="168" x2="0" y2="201" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#030303" stop-opacity="0"/><stop offset="1" stop-color="#030303"/></linearGradient>
-    <linearGradient id="lxFade" x1="0" y1="200" x2="0" y2="240" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    <path id="lxRoof" fill="none" stroke="url(#lxRim)" d="M199 38C236 38 262 42 276 53C290 66 301 84 309 98C328 102 341 110 346 124C351 140 352 160 349 178"/>
-    <g id="lxHalf"><path fill="url(#lxSide)" filter="url(#lxTiny)" d="M300 101C326 105 341 112 345 126C330 124 300 128 276 135C276 122 270 112 262 106z"/>
-      <path fill="#070708" stroke="#fff" stroke-opacity=".2" stroke-width=".7" d="M307 93C315 86 331 85 338 90C341 96 338 101 330 102L311 100z"/>
-      <path fill="none" stroke="#fff" stroke-opacity=".2" stroke-width=".8" d="M252 107C265 116 272 126 275 136"/>
-      <path fill="#020202" d="M286 160L334 152L331 170L292 177z"/><path fill="none" stroke="#fff" stroke-opacity=".16" stroke-width=".8" d="M200 185H292C322 184 338 177 347 165M286 160L334 152"/></g>
-    <g id="lxLed" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M272 141L329 130Q340 128 341 137L339 146"/><path stroke-width="1" opacity=".7" d="M282 149L325 142"/></g></defs>
-  <path fill="url(#lxPaint)" d="M200 38C236 38 262 42 276 53C290 66 301 84 309 98C328 102 341 110 346 124C351 140 352 160 349 178L346 200H316L312 190H88L84 200H54L51 178C48 160 49 140 54 124C59 110 72 102 91 98C99 84 110 66 124 53C138 42 164 38 200 38z"/>
-  <path fill="#040405" d="${GLASS}"/><path fill="url(#lxCabin)" d="${GLASS}"/>
-  <path fill="#030304" opacity=".6" filter="url(#lxTiny)" d="M128 104C130 88 137 84 143 83C143 75 147 72 152 72S161 75 161 83C167 84 174 88 176 104zM224 104C226 88 233 84 239 83C239 75 243 72 248 72S257 75 257 83C263 84 270 88 272 104z"/>
-  <path fill="#fff" opacity=".07" filter="url(#lxTiny)" d="M206 49C232 49 252 52 264 60L236 104H214z"/>
-  <path fill="url(#lxHood)" d="M103 99C140 107 260 107 297 99C285 112 277 125 275 138H125C123 125 115 112 103 99z"/>
-  <path fill="#020202" d="M150 142H250L258 150L250 176H150L142 150z"/><path stroke="#fff" stroke-opacity=".14" stroke-width=".8" d="${Array.from({ length: 17 }, (_, k) => `M${152 + k * 6} 146V172`).join("")}"/><path fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".9" d="M142 150L150 142H250L258 150"/>
-  ${both("lxHalf")}
-  <g class="rim"><g stroke-width="7" opacity=".4" filter="url(#lxSoft)">${both("lxRoof")}</g><g stroke-width="1.2">${both("lxRoof")}</g></g>
-  <g class="led"><g filter="url(#lxWide)" opacity=".42"><path fill="#fff" d="M270 132L342 122V152L272 158zM130 132L58 122V152L128 158z"/></g><g filter="url(#lxSoft)">${both("lxLed")}</g>${both("lxLed")}
-    <path fill="url(#lxShade)" d="M50 168L51 178L54 200H84L88 190H312L316 200H346L349 178L350 168z"/><path filter="url(#lxSoft)" fill="url(#lxFade)" d="M282 203H336L344 240H272zM118 203H64L56 240H128z"/></g></svg>`;
+/** Filtre de lueur partagé par le cadran et l'anneau. */
+const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lxSoft" filterUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="420"><feGaussianBlur stdDeviation="5"/></filter></svg>`;
 
 const TABS = [["clim", EN ? "Climate" : "Climat"], ["son", EN ? "Sound" : "Ambiance"], ["dispo", EN ? "On call" : "À disposition"], ["services", "Services"]];
 const LIST = ["commande", "boisson", "bagages", "accueil", "costume"];
@@ -354,8 +337,9 @@ function openCabin(onDone) {
   const st = { c: [1, 1, 1], e: 0, mood: "Silence" };
   const el = document.createElement("div"); el.className = "lx-cab";
   el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", EN ? "My tailored car" : "Ma voiture sur mesure");
-  el.innerHTML = `<canvas class="fog"></canvas><header><h2>${EN ? "My tailored car" : "Ma voiture sur mesure"}</h2><button class="iconbtn" data-x aria-label="${t("close")}">${icon("x")}</button></header>
-    ${CAR}<div class="lx-panel"></div>
+  el.innerHTML = `<canvas class="fog"></canvas><header><div><h2>${EN ? "My tailored car" : "Ma voiture sur mesure"}</h2><small>${EN ? "Model depends on the available driver" : "Modèle selon le chauffeur disponible"}</small></div><button class="iconbtn" data-x aria-label="${t("close")}">${icon("x")}</button></header>
+    ${DEFS}<div class="car"><div class="ph"></div></div>
+    <div class="lx-models">${MODELS.map((m) => `<button type="button" data-m="${m.key}">${m.name.replace("Mercedes ", "")}</button>`).join("")}</div><div class="lx-panel"></div>
     <div class="lx-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}">${l}</button>`).join("")}</div>
     <footer><div class="lx-sum" aria-live="polite"></div><button class="btn" data-ok>${EN ? "Confirm" : "Valider"}</button></footer>`;
   const $q = (x) => el.querySelector(x), panel = $q(".lx-panel");
@@ -397,6 +381,19 @@ function openCabin(onDone) {
     if (k === "son") ribbons(panel.querySelector("canvas"), st);
   };
   el.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => show(b.dataset.tab));
+  // vraies photos : on passe d'un modèle à l'autre, les phares s'allument
+  let shown = null;
+  const showCar = async (key) => {
+    shown = key;
+    el.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === key));
+    const c = await loadCar(key).catch(() => null); if (!c || shown !== key) return;
+    const m = MODELS.find((x) => x.key === key), box = $q(".car .ph");
+    box.innerHTML = `<img class="base" src="${c.photo}" alt="${m.name}"><i class="tint" style="-webkit-mask-image:url(${c.photo});mask-image:url(${c.photo})"></i><img class="led" src="${c.on}" alt=""><img class="mirror" src="${c.photo}" alt="">`;
+  };
+  el.querySelectorAll("[data-m]").forEach((b) => b.onclick = () => showCar(b.dataset.m));
+  let x0 = null; const car = $q(".car");
+  car.onpointerdown = (e) => { x0 = e.clientX; };
+  car.onpointerup = (e) => { if (x0 == null) return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) < 40) return; const i = MODELS.findIndex((m) => m.key === shown); showCar(MODELS[(i + (d < 0 ? 1 : MODELS.length - 1)) % MODELS.length].key); };
   const close = closable(() => el.remove());
   $q("[data-x]").onclick = close;
   $q("[data-ok]").onclick = () => {
@@ -404,7 +401,7 @@ function openCabin(onDone) {
     if ("commande" in v && !v.commande) { show("services"); const i = $q("[data-ask]"); i.classList.add("miss"); i.focus(); toast(EN ? "Tell us where to collect your order." : "Indiquez où récupérer votre commande.", true); return; }
     savePicks(v); close(); onDone?.();
   };
-  document.body.appendChild(el); show("clim"); fog($q(".fog"), st); $q("[data-x]").focus({ preventScroll: true });
+  document.body.appendChild(el); show("clim"); showCar("i5"); fog($q(".fog"), st); $q("[data-x]").focus({ preventScroll: true });
 }
 /** Ligne « Services » du formulaire de réservation. */
 function servicesRow() {
