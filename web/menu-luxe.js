@@ -36,10 +36,33 @@ const SERVICES = [
   { id: "bagages", note: "Service bagages", name: EN ? "Luggage service" : "Service bagages",
     desc: EN ? "Suitcases loaded, then carried to your door or room." : "Valises chargées, puis montées jusqu'à votre porte ou votre chambre.",
     ic: S('<rect x="5" y="8" width="14" height="12" rx="2"/><path d="M9 8V4h6v4M9 12v4M15 12v4M8 20v1.5M16 20v1.5"/>') },
-  { id: "accueil", price: 10, note: "Accueil à la réception de l'hôtel ou aux arrivées, avec pancarte", name: EN ? "Hotel or airport welcome" : "Accueil hôtel ou aéroport",
+  { id: "accueil", price: 10, note: "Accueil hôtel ou aéroport avec pancarte", name: EN ? "Hotel or airport welcome" : "Accueil hôtel ou aéroport",
     desc: EN ? "At reception or arrivals, with your name on a sign." : "À la réception ou aux arrivées, avec une pancarte à votre nom.",
     ic: S('<path d="M4 18h16M5.5 18a6.5 6.5 0 0 1 13 0M12 11.5V8.5M10 8.5h4M3 21h18"/>') },
 ];
+
+// ------------------------------------------------------------------ musique du client
+// Pas de connexion au compte Spotify, Deezer… : ces services ne l'ouvrent pas aux petites applis. Le client partage un lien
+// (le chauffeur l'ouvre dans sa propre appli) ou met sa musique lui-même en Bluetooth. Seuls ces sites sont acceptés.
+const PHONE = "Téléphone du client en Bluetooth";
+const MUSIC = [[/^open\.spotify\.com$|^spotify\.link$/, "Spotify"], [/^(geo\.)?music\.apple\.com$/, "Apple Music"], [/^(www\.)?deezer\.com$|^link\.deezer\.com$|^deezer\.page\.link$/, "Deezer"],
+  [/^music\.youtube\.com$|^(www\.|m\.)?youtube\.com$|^youtu\.be$/, "YouTube"], [/^(www\.|on\.|m\.)?soundcloud\.com$/, "SoundCloud"], [/^(www\.|listen\.)?tidal\.com$/, "Tidal"]];
+/** Trouve un lien de musique autorisé dans un texte collé → { url, app }, ou null. */
+function musicLink(text) {
+  for (const raw of String(text || "").match(/https:\/\/[^\s<>"']+/g) || []) {
+    try {
+      const u = new URL(raw.replace(/[).,;]+$/, "")), app = MUSIC.find(([re]) => re.test(u.hostname))?.[1];
+      if (!app || u.protocol !== "https:" || u.username || u.port) continue;
+      const keep = new URLSearchParams(); for (const k of ["list", "v"]) if (app === "YouTube" && u.searchParams.get(k)) keep.set(k, u.searchParams.get(k));
+      if (app === "Apple Music" && u.searchParams.get("i")) keep.set("i", u.searchParams.get("i"));
+      const url = u.origin + u.pathname.replace(/[();]/g, encodeURIComponent) + (keep.size ? "?" + keep : "");
+      if (u.pathname.length > 1 && url.length <= 160) return { url, app };
+    } catch { /* lien illisible */ }
+  }
+  return null;
+}
+const listenBtn = (m) => `<a class="lx-listen" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${EN ? `Open in ${m.app}` : `Ouvrir dans ${m.app}`}</a>`;
+const HOW = EN ? "In Spotify, Deezer or Apple Music: Share, then Copy link." : "Dans Spotify, Deezer ou Apple Music : Partager, puis Copier le lien.";
 
 const KEY = "services2";
 /** { id: précision } ; la précision est vide quand il n'y en a pas. */
@@ -58,6 +81,7 @@ const servicesNote = () => {
   return c.length ? (sum ? `SUPPLÉMENT À ENCAISSER : ${sum} €. ` : "") + "Services : " + c.map((s) => s.note + (s.detail ? ` (${s.detail})` : "") + (priceOf(s, s.detail) ? ` +${priceOf(s, s.detail)} €` : "")).join(" ; ") : "";
 };
 const INCLUDED = EN ? "Always included: a driver in a suit." : "Toujours inclus : un chauffeur en costume.";
+const DRIVER = /chauffeur/.test(location.pathname);
 /** Relit la note d'une course → { sum, items: [{ s, name, detail, price }] }, ou null si elle ne contient pas de choix. */
 function parseNote(text) {
   const m = String(text || "").match(/^(?:SUPPLÉMENT À ENCAISSER : (\d+) €\. )?Services : (.+)$/s); if (!m) return null;
@@ -71,7 +95,8 @@ function recapTiles(items) {
   // nombre impair de petites tuiles : la dernière prend toute la largeur, sans trou dans la grille
   const small = items.filter((x) => !x.s?.ask), last = small.length % 2 ? small.at(-1) : null;
   items = [...small, ...items.filter((x) => x.s?.ask)];
-  return `<div class="lx-tiles">${items.map((x) => { const { s, name, detail, price } = x; return `<div class="${s?.ask || x === last ? "wide" : ""}"${s?.climate ? ` style="--t:${tempColor(num(detail) || 21)}" data-hot` : ""}>${s?.ic || icon("star")}<span><small>${esc(name)}</small><span class="val"><strong>${esc(detail || (EN ? "Planned" : "Prévu"))}</strong>${price ? `<b>+${eur(price)}</b>` : ""}</span></span></div>`; }).join("")}</div>`;
+  return `<div class="lx-tiles">${items.map((x) => { const { s, name, price } = x, m = s?.id === "son" ? musicLink(x.detail) : null;
+    const detail = m ? `Playlist ${m.app}` : x.detail === PHONE && !DRIVER ? (EN ? "My phone" : "Mon téléphone") : x.detail; return `<div class="${s?.ask || x === last ? "wide" : ""}"${s?.climate ? ` style="--t:${tempColor(num(detail) || 21)}" data-hot` : ""}>${s?.ic || icon("star")}<span><small>${esc(name)}</small><span class="val"><strong>${esc(detail || (EN ? "Planned" : "Prévu"))}</strong>${price ? `<b>+${eur(price)}</b>` : ""}</span>${m && DRIVER ? listenBtn(m) : ""}</span></div>`; }).join("")}</div>`;
 }
 /** Demandes ponctuelles et options payantes : une seule course. Température, musique… restent mémorisées pour la suivante. */
 function clearOnce() { const v = picks(); SERVICES.forEach((s) => { if (s.once || (s.id in v && priceOf(s, v[s.id]))) delete v[s.id]; }); savePicks(v); }
@@ -184,6 +209,11 @@ button.lx-svc { cursor: pointer; }
 .lx-tiles svg.i { width: 20px; height: 20px; margin-top: 2px; stroke-width: 1.5; } .lx-tiles span { flex: 1; min-width: 0; } .lx-tiles small { display: block; color: #a2a2ab; font-size: 12px; line-height: 1.3; } .lx-tiles strong { display: block; margin-top: 2px; font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; } .lx-tiles .val { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .lx-tiles b { color: #c9c9d0; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .lx-recap { padding: 14px 0; border-top: 1px solid var(--line); } .lx-recap h3 { margin: 0; font-size: 16px; font-weight: 600; }
 .lx-due { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 14px; border-radius: 13px; background: #f5f5f7; color: #0a0a0b; font-size: 15px; font-weight: 600; } .lx-due strong { font-size: 20px; }
+.lx-mine { display: flex; width: 100%; gap: 8px; margin-top: 12px; } .lx-mine button { flex: 1; min-height: 44px; padding: 0 8px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 12px; background: rgba(255, 255, 255, .05); color: #d8d8de; font: inherit; font-size: 14px; cursor: pointer; transition: background .3s, border-color .3s; } .lx-mine button[aria-pressed="true"] { border-color: var(--t); color: #fff; background: color-mix(in srgb, var(--t) 22%, transparent); }
+.lx-how { width: 100%; } .lx-how p { margin: 8px 0 0; color: #a2a2ab; font-size: 13px; line-height: 1.35; text-align: center; } .lx-how input { margin-top: 10px; background: rgba(255, 255, 255, .07); border-color: transparent; }
+.lx-panel .mine .lx-line { display: none; } .lx-panel .mine .lx-stage { min-height: 40px; } .lx-stage { overflow: hidden; }
+.lx-listen { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 10px; padding: 0 14px; border-radius: 12px; background: #f5f5f7; color: #0a0a0b; font-size: 14px; font-weight: 600; text-decoration: none; }
+.lx-live { width: 100%; min-height: 48px; margin-top: 10px; border: 1px solid var(--line2); border-radius: 13px; background: rgba(255, 255, 255, .05); color: var(--text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .lx-incl { margin: 14px 0 0; color: #a2a2ab; font-size: 14px; }
 .lx-pick .chev { color: var(--muted); display: flex; }`;
 document.head.appendChild(css);
@@ -372,7 +402,7 @@ function openCabin(onDone) {
   // ce qui dépend des choix, sans redessiner le panneau (le cadran garde le doigt)
   const sync = () => {
     const c = tempColor(num(v.clim) || 21); el.style.setProperty("--t", c);
-    st.c = c.match(/\d+/g).map((x) => x / 255); st.mood = MOOD[v.son] ? v.son : "Silence"; st.e = MOOD[st.mood][0];
+    st.c = c.match(/\d+/g).map((x) => x / 255); st.mood = MOOD[v.son] ? v.son : v.son ? "Jazz" : "Silence"; st.e = MOOD[st.mood][0];
     el.querySelectorAll("[data-tab]").forEach((b) => { const k = b.dataset.tab; b.setAttribute("aria-selected", k === tab); b.classList.toggle("has", k === "services" ? LIST.some((x) => x in v) : k in v); });
     panel.querySelectorAll("[data-o]").forEach((b) => b.setAttribute("aria-pressed", v[b.dataset.for] === b.dataset.o));
     panel.querySelectorAll("[data-s]").forEach((d) => { const on = d.dataset.s in v; d.classList.toggle("on", on); d.querySelector(".lx-svc").setAttribute("aria-checked", on); });
@@ -388,16 +418,38 @@ function openCabin(onDone) {
       ${s.opts ? `<div class="more">${choice(s)}</div>` : s.ask ? `<div class="more"><input data-ask maxlength="120" autocomplete="off" placeholder="${esc(s.ask)}" aria-label="${esc(s.ask)}" value="${esc(v[s.id] || "")}"></div>` : ""}</div>`;
   };
   const RING = `<svg class="lx-ring" viewBox="0 0 200 200" width="190" height="190"><circle cx="100" cy="100" r="88" fill="none" stroke="#2b2b31" stroke-width="2"/>${['filter="url(#lxSoft)" stroke="var(--t)"', 'stroke="#fff"'].map((x) => `<circle class="arc" cx="100" cy="100" r="88" pathLength="100" fill="none" stroke-width="2.4" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 100 100)" ${x}/>`).join("")}<text class="lx-hours" x="100" y="120" text-anchor="middle" font-size="58"></text></svg>`;
+  // « Ma musique » : lien de playlist ou téléphone du client
+  const MINE = `<div class="lx-mine"><button type="button" data-mine="link">${EN ? "My playlist" : "Ma playlist"}</button><button type="button" data-mine="phone">${EN ? "My phone" : "Mon téléphone"}</button></div><div class="lx-how"></div>`;
+  let linking = false;
+  const myMusic = () => {
+    const how = panel.querySelector(".lx-how"), link = musicLink(v.son);
+    const mark = () => panel.querySelectorAll("[data-mine]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mine === "phone" ? v.son === PHONE : linking || !!musicLink(v.son)));
+    panel.querySelector(".in").classList.toggle("mine", linking || !!link || v.son === PHONE);
+    if (linking || link) {
+      how.innerHTML = `<input data-link inputmode="url" autocomplete="off" maxlength="600" placeholder="${EN ? "Paste your playlist link" : "Collez le lien de votre playlist"}" aria-label="${EN ? "Playlist link" : "Lien de la playlist"}" value="${esc(link?.url || "")}"><p></p>`;
+      const i = how.querySelector("input"), msg = how.querySelector("p");
+      const read = () => { const m = musicLink(i.value); i.classList.toggle("miss", !!i.value.trim() && !m); msg.textContent = m ? (EN ? `${m.app} link ready. Your driver starts it before you get in.` : `Lien ${m.app} prêt. Le chauffeur le lance avant votre montée.`) : i.value.trim() ? (EN ? "Link not recognised. " : "Lien non reconnu. ") + HOW : HOW; return m; };
+      i.oninput = () => { const m = read(); if (m) v.son = m.url; else delete v.son; sync(); mark(); };
+      read();
+    } else how.innerHTML = v.son === PHONE ? `<p>${EN ? "On board, connect your phone to the car and play what you like." : "À bord, connectez votre téléphone à la voiture et mettez ce que vous voulez."}</p>` : "";
+    mark();
+    panel.querySelectorAll("[data-mine]").forEach((b) => b.onclick = () => {
+      const on = b.getAttribute("aria-pressed") === "true"; linking = !on && b.dataset.mine === "link";
+      if (on || linking) delete v.son; else v.son = PHONE;
+      sync(); myMusic(); if (linking) panel.querySelector("[data-link]").focus();
+    });
+  };
   const show = (k) => {
-    tab = k; const s = by(k);
+    tab = k; linking = false; const s = by(k);
     panel.innerHTML = `<div class="in">${k === "services" ? `<div class="lx-list">${LIST.map((x) => row(by(x))).join("")}<p class="lx-incl">${INCLUDED}</p></div>`
-      : `<div class="lx-stage">${k === "son" ? "<canvas></canvas>" : k === "dispo" ? RING : ""}</div>${s.opts ? `<p class="lx-line">${s.desc}</p>${choice(s)}` : ""}`}</div>`;
+      : `<div class="lx-stage">${k === "son" ? "<canvas></canvas>" : k === "dispo" ? RING : ""}</div>${s.opts ? `<p class="lx-line">${s.desc}</p>${choice(s)}` : ""}${k === "son" ? MINE : ""}`}</div>`;
+    if (k === "son") myMusic();
     if (k === "clim") climateDial(panel.querySelector(".lx-stage"), num(v.clim) || 21, (d) => { v.clim = `${String(d).replace(".", ",")} °C`; sync(); });
     if (k === "dispo") panel.offsetWidth; // l'anneau part de zéro
     panel.querySelectorAll("[data-o]").forEach((b) => b.onclick = () => {
       const id = b.dataset.for;
       if (v[id] === b.dataset.o && !LIST.includes(id)) delete v[id]; else v[id] = b.dataset.o; // retoucher le même choix l'enlève
-      navigator.vibrate?.(6); sync();
+      navigator.vibrate?.(6); sync(); if (id === "son") { linking = false; myMusic(); }
     });
     const ask = panel.querySelector("[data-ask]");
     panel.querySelectorAll(".lx-svc").forEach((b) => b.onclick = () => { const s = by(b.parentNode.dataset.s); if (s.id in v) delete v[s.id]; else v[s.id] = s.opts?.[0][0] || (s.ask && ask.value.replace(/;/g, ",").trim()) || ""; sync(); });
@@ -423,6 +475,8 @@ function openCabin(onDone) {
   const close = closable(() => el.remove());
   $q("[data-x]").onclick = close;
   $q("[data-ok]").onclick = () => {
+    const pasted = $q("[data-link]");
+    if (pasted?.value.trim() && !musicLink(pasted.value)) { pasted.classList.add("miss"); pasted.focus(); toast(EN ? "This music link is not recognised." : "Ce lien de musique n'est pas reconnu.", true); return; }
     // une commande sans adresse est inutilisable pour le chauffeur
     if ("commande" in v && !v.commande) { show("services"); const i = $q("[data-ask]"); i.classList.add("miss"); i.focus(); toast(EN ? "Tell us where to collect your order." : "Indiquez où récupérer votre commande.", true); return; }
     savePicks(v); close(); onDone?.();
@@ -465,6 +519,11 @@ if (/chauffeur/.test(location.pathname)) {
     b.onclick = () => { d.querySelector("#dClose").click(); openStandards(); };
     d.querySelector("#dHelp").before(b);
   }).observe(document.body, { childList: true });
+  // messagerie : un lien de musique envoyé par le client devient un bouton
+  new MutationObserver(() => document.querySelectorAll(".chat .bubble:not(.me):not([data-m])").forEach((b) => {
+    b.dataset.m = "1"; const m = musicLink(b.firstChild?.textContent); if (!m) return;
+    b.firstChild.textContent = EN ? `The client's music, on ${m.app}` : `La musique du client, sur ${m.app}`; b.firstChild.after(Object.assign(document.createElement("div"), { innerHTML: listenBtn(m) }));
+  })).observe(document.body, { childList: true, subtree: true });
   // demande et course : la note devient des tuiles lisibles d'un coup d'œil, avec le supplément à encaisser
   new MutationObserver(() => document.querySelectorAll("#overlay .kv > span:last-child, #overlay p.muted, #app .kv > span:last-child").forEach((n) => {
     const p = parseNote(n.textContent.replace(/^📝\s*/, "")); if (!p) return;
@@ -532,16 +591,36 @@ if (!/chauffeur|admin/.test(location.pathname)) {
   new MutationObserver(() => { if (q("#tMap")) clearOnce(); }).observe(q("#overlay"), { childList: true });
   // pendant la course : le client retrouve ses choix (relus dans la réservation)
   let ride = null;
-  const rideNote = () => { if (!ride || Date.now() - ride.at > 60e3) ride = { at: Date.now(), p: (async () => {
+  const rideInfo = () => { if (!ride || Date.now() - ride.at > 60e3) ride = { at: Date.now(), p: (async () => {
     const { data: { session } } = await sb.auth.getSession(); if (!session) return null;
-    const { data } = await sb.from("bookings").select("notes").eq("client_user_id", session.user.id).in("status", ["REQUESTED", "ACCEPTED", "DRIVER_ARRIVING", "IN_PROGRESS"]).order("created_at", { ascending: false }).limit(1);
-    return parseNote(data?.[0]?.notes);
+    const { data } = await sb.from("bookings").select("id, notes").eq("client_user_id", session.user.id).in("status", ["REQUESTED", "ACCEPTED", "DRIVER_ARRIVING", "IN_PROGRESS"]).order("created_at", { ascending: false }).limit(1);
+    return data?.[0] ? { id: data[0].id, note: parseNote(data[0].notes) } : null;
   })().catch(() => null) }; return ride.p; };
+  /** Musique en direct : le lien part dans la messagerie de la course, le chauffeur a un bouton pour l'ouvrir. */
+  function sendMusic(id) {
+    const m = document.createElement("div"); m.className = "modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+    m.innerHTML = `<div><h2 style="margin:0 0 6px;font-size:22px">${EN ? "Play my music" : "Mettre ma musique"}</h2><p class="muted" style="margin:0 0 12px">${HOW}</p>
+      <input data-link inputmode="url" autocomplete="off" maxlength="600" placeholder="${EN ? "Paste a song or playlist link" : "Collez le lien d'un titre ou d'une playlist"}" aria-label="${EN ? "Music link" : "Lien de la musique"}">
+      <button class="btn" data-send>${EN ? "Send to the driver" : "Envoyer au chauffeur"}</button>
+      <p class="muted" style="margin:14px 0 0">${EN ? "Or connect your phone to the car by Bluetooth and choose your songs live." : "Ou connectez votre téléphone à la voiture en Bluetooth et choisissez vos titres en direct."}</p><button class="btn secondary" data-no>${t("close")}</button></div>`;
+    const close = closable(() => m.remove()), i = m.querySelector("[data-link]"), b = m.querySelector("[data-send]");
+    m.onclick = (e) => { if (e.target === m) close(); }; m.querySelector("[data-no]").onclick = close;
+    b.onclick = async () => {
+      const l = musicLink(i.value); if (!l) { i.focus(); toast(EN ? "This music link is not recognised." : "Ce lien de musique n'est pas reconnu.", true); return; }
+      b.disabled = true; const { error } = await sb.from("messages").insert({ booking_id: id, body: `Ma musique : ${l.url}` }); b.disabled = false;
+      if (error) { toast(EN ? "Not sent. Try again in a moment." : "Non envoyé. Réessayez dans un instant.", true); return; }
+      close(); toast(EN ? "Music sent to your driver" : "Musique envoyée au chauffeur");
+    };
+    document.body.appendChild(m); i.focus();
+  }
   new MutationObserver(async () => {
     if (!q("#tMap")) { ride = null; return; }
     if (!q("#tPanel .kv") || q("#tPanel .lx-recap")) return;
-    const p = await rideNote(), kv = q("#tPanel .kv"); if (!p || !kv || q("#tPanel .lx-recap")) return;
-    kv.insertAdjacentHTML("beforebegin", recapHtml(p, EN ? "Your tailored car" : "Votre voiture sur mesure", EN ? "Options, paid to the driver" : "Options, à régler au chauffeur"));
+    const x = await rideInfo(), kv = q("#tPanel .kv"), live = q("#tPanel #chatBtn"); if (!x || !kv || q("#tPanel .lx-recap") || (!x.note && !live)) return;
+    const box = document.createElement("div"); box.innerHTML = x.note ? recapHtml(x.note, EN ? "Your tailored car" : "Votre voiture sur mesure", EN ? "Options, paid to the driver" : "Options, à régler au chauffeur") : '<div class="lx-recap"></div>';
+    const recap = box.firstElementChild;
+    if (live) { const b = document.createElement("button"); b.type = "button"; b.className = "lx-live"; b.textContent = EN ? "Play my music" : "Mettre ma musique"; b.onclick = () => sendMusic(x.id); recap.append(b); }
+    kv.before(recap);
   }).observe(q("#overlay"), { childList: true, subtree: true });
   const mo = new MutationObserver(() => { install(); notices(); });
   for (const id of ["#top", "#app", "#tabbar"]) mo.observe(q(id), { childList: true, subtree: id === "#app", attributes: id === "#tabbar", attributeFilter: id === "#tabbar" ? ["class"] : undefined });
