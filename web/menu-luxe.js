@@ -1,14 +1,14 @@
 // Transporteur VTC — menu « prestige » : chauffeur en costume, navigation épurée, services à la demande.
-// Client : openClientMenu() et openServices() sont appelés par client.js. Les services choisis partent dans la note
-// de la réservation : le chauffeur les lit sur la demande et pendant la course.
+// Client : bouton menu dans l'en-tête et ligne « Services » dans la réservation. Les services choisis partent dans la
+// note de la course (champ #notes, masqué par ride-extras.js) : le chauffeur les lit sur la demande et pendant la course.
 // Chauffeur : le menu latéral existant reçoit la même présentation, plus la page « Tenue et service ».
-import { lang, t, esc, icon } from "./core.js";
+import { sb, lang, t, esc, icon, toggleLang, currentProfile } from "./core.js";
 
 const EN = lang === "en";
 const S = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
 // « note » reste en français : c'est le texte lu par le chauffeur.
-export const SERVICES = [
+const SERVICES = [
   { id: "bagages", note: "Montage des bagages", name: EN ? "Luggage carried up" : "Montage des bagages",
     desc: EN ? "Your suitcases carried to your door." : "Vos valises portées jusqu'à votre porte.",
     ic: S('<rect x="5" y="8" width="14" height="12" rx="2"/><path d="M9 8V4h6v4M9 12v4M15 12v4M8 20v1.5M16 20v1.5"/>') },
@@ -30,10 +30,10 @@ export const SERVICES = [
 ];
 
 const KEY = "services";
-export function chosenServices() {
+function chosenServices() {
   try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? SERVICES.filter((s) => v.includes(s.id)) : []; } catch { return []; }
 }
-export const servicesNote = () => { const c = chosenServices(); return c.length ? "Services : " + c.map((s) => s.note).join(", ") : ""; };
+const servicesNote = () => { const c = chosenServices(); return c.length ? "Services : " + c.map((s) => s.note).join(", ") : ""; };
 
 // ------------------------------------------------------------------ le chauffeur (dessin original)
 const HERO = `<svg class="lx-man" viewBox="18 0 390 250" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
@@ -115,7 +115,7 @@ function closable(remove) {
 
 // ------------------------------------------------------------------ menu client
 /** go(k) reçoit : home, later, services, rides, profile, help, lang, logout. */
-export function openClientMenu({ name, view, go }) {
+function openClientMenu({ name, view, go }) {
   if (document.querySelector(".drawer")) return;
   const items = [
     ["home", "car", EN ? "Book a driver" : "Réserver un chauffeur"],
@@ -138,7 +138,7 @@ export function openClientMenu({ name, view, go }) {
 }
 
 // ------------------------------------------------------------------ services (client)
-export function openServices(onDone) {
+function openServices(onDone) {
   const on = new Set(chosenServices().map((s) => s.id));
   const m = document.createElement("div"); m.className = "modal";
   m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
@@ -159,7 +159,7 @@ export function openServices(onDone) {
   document.body.appendChild(m);
 }
 /** Ligne « Services » du formulaire de réservation. */
-export function servicesRow() {
+function servicesRow() {
   const c = chosenServices();
   return `<button type="button" class="lx-pick" id="svcBtn">${icon("star")}<span class="grow">Services<small>${c.length ? c.map((s) => s.name).join(", ") : (EN ? "Luggage, suit, hotel…" : "Bagages, costume, hôtel…")}</small></span><span class="chev">${icon("chevR")}</span></button>`;
 }
@@ -189,4 +189,56 @@ if (/chauffeur/.test(location.pathname)) {
     b.onclick = () => { d.querySelector("#dClose").click(); openStandards(); };
     d.querySelector("#dHelp").before(b);
   }).observe(document.body, { childList: true });
+}
+
+// ------------------------------------------------------------------ espace client
+if (!/chauffeur|admin/.test(location.pathname)) {
+  const q = (x) => document.querySelector(x);
+  const tab = (k) => q(`#tabbar [data-v="${k}"]`);
+  let name = "";
+  const loadName = () => currentProfile().then((p) => { name = p?.display_name || ""; }).catch(() => {});
+
+  const setWhen = (k) => { const b = q(`#whenSeg [data-w="${k}"]`); if (b && !b.classList.contains("on")) b.click(); };
+  const goHome = (when) => {
+    if (q("#whenSeg")) { setWhen(when); q("#whenSeg").scrollIntoView({ block: "center" }); return; }
+    tab("home")?.click();
+    let n = 0; const wait = setInterval(() => { if (q("#whenSeg")) { clearInterval(wait); setWhen(when); } else if (++n > 50) clearInterval(wait); }, 100);
+  };
+  const go = async (k) => {
+    if (k === "home") goHome("now");
+    else if (k === "later") goHome("later");
+    else if (k === "services") openServices(applyServices);
+    else if (k === "help") location.href = "legal.html#aide";
+    else if (k === "lang") { toggleLang(); location.reload(); }
+    else if (k === "logout") { await sb.auth.signOut(); location.reload(); }
+    else tab(k)?.click();
+  };
+  function applyServices() {
+    const slot = q("#svcSlot"); if (!slot) return;
+    slot.innerHTML = servicesRow();
+    q("#svcBtn").onclick = () => openServices(applyServices);
+    q("#notes").value = servicesNote();
+    if (q("#bookBtn")) q("#quoteBtn").click(); // prix déjà affichés : on les redemande pour que la note soit à jour
+  }
+  function install() {
+    // connecté (barre d'onglets visible) : le bouton de langue laisse la place au menu, où la langue se trouve aussi
+    const l = q("#top #langBtn"), signedIn = !q("#tabbar").classList.contains("hidden");
+    if (l && signedIn) {
+      const b = document.createElement("button"); b.className = "iconbtn"; b.id = "menuBtn"; b.setAttribute("aria-label", "Menu"); b.innerHTML = icon("menu");
+      b.onclick = () => openClientMenu({ name, view: q("#tabbar button.on")?.dataset.v, go });
+      l.replaceWith(b); loadName();
+    }
+    const notes = q("#app #notes");
+    if (notes && !q("#svcSlot")) {
+      const slot = document.createElement("div"); slot.id = "svcSlot";
+      notes.previousElementSibling.before(slot);
+      slot.innerHTML = servicesRow(); notes.value = servicesNote();
+      q("#svcBtn").onclick = () => openServices(applyServices);
+      // « Plus tard » resté choisi mais heure perdue en changeant d'onglet : on remet l'heure proposée (sinon départ immédiat)
+      const later = q('#whenSeg [data-w="later"].on'); if (later && !q("#at").value) setTimeout(() => later.click());
+    }
+  }
+  const mo = new MutationObserver(install);
+  for (const id of ["#top", "#app", "#tabbar"]) mo.observe(q(id), { childList: true, subtree: id === "#app", attributes: id === "#tabbar", attributeFilter: id === "#tabbar" ? ["class"] : undefined });
+  install();
 }
