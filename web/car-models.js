@@ -20,6 +20,8 @@ const html = async (key) => {
   const c = key ? await loadCar(key).catch(() => null) : null;
   return c ? `<span class="studio"><img src="${c.photo}" alt=""><img src="${c.on}" alt=""></span>` : null;
 };
+/** Clé du rendu de nuit pour une voiture : sa photo retouchée ; sans photo, son modèle ; sinon null (on montre sa vraie photo). */
+export const keyFor = (url, text) => url ? RETOUCHED[String(url).split("/").pop()] || null : modelOf(text);
 /** Rendu de nuit de la photo d'un chauffeur, ou null si elle n'a pas été retouchée. */
 export const retouchedHtml = (url) => html(RETOUCHED[String(url || "").split("/").pop()]);
 /** Photo (voiture détourée, phares allumés) pour « marque modèle », ou null si le modèle n'est pas connu. */

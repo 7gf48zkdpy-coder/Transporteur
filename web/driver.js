@@ -438,6 +438,7 @@ async function openNav(id) {
     const next = { ACCEPTED: ["arriving", w("goPickup")], DRIVER_ARRIVING: ["start", w("onBoard")], IN_PROGRESS: ["finish", w("finish")] }[b.status];
     $("#stopSlot").innerHTML = ["ACCEPTED", "DRIVER_ARRIVING"].includes(b.status) ? `<button class="pill-danger" id="stopBtn">${w("stop")}</button>` : "";
     $("#stopBtn")?.addEventListener("click", (e) => { if (confirm(w("stopConfirm"))) busy(e.target, async () => { await call("booking-cancel", { bookingId: b.id, action: "release" }); closeNav(); }); });
+    $("#navPanel").dataset.booking = b.id;
     $("#navPanel").innerHTML = `
       <div class="eta"><div class="grow"><strong>${w("arrivalIn")} ${mins} min</strong><span class="muted">${r ? fmtDist(r.distance) : fmtDist(b.distance_meters || 0)} · ${eta}</span></div>
         <a class="btn small secondary navbtn" target="_blank" rel="noopener" href="https://waze.com/ul?ll=${tg.lat},${tg.lng}&navigate=yes">${w("directions")}</a></div>

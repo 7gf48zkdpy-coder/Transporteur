@@ -323,6 +323,7 @@ async function track(id) {
     const waitingCard = b.payment_method === "CARD" && b.payment_status === "PENDING";
     const headline = b.status === "REQUESTED" ? (waitingCard ? t("awaitingPayment") : t("s_REQUESTED"))
       : b.status === "IN_PROGRESS" ? w("onTheWay") : w("driverComing");
+    $("#tPanel").dataset.booking = b.id;
     $("#tPanel").innerHTML = `
       <div class="eta"><div class="grow"><strong>${esc(headline)}</strong>
         <span class="muted">${eta ? `${w("arrivalIn")} ${eta} min · ` : ""}${b.scheduled_at ? fmtDate(b.scheduled_at) + " · " : ""}${euro(b.quoted_fare_cents)}</span></div>

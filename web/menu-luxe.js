@@ -1,9 +1,10 @@
 // Transporteur VTC — menu « prestige » : chauffeur en costume, navigation épurée, services à la demande.
-// Client : bouton menu dans l'en-tête et ligne « Services » dans la réservation. Les services choisis partent dans la
-// note de la course (champ #notes, masqué par ride-extras.js) : le chauffeur les lit sur la demande et pendant la course.
+// Client : à la réservation, seule la mise à disposition se choisit (le chauffeur doit la connaître avant d'accepter) : elle part
+// dans la note de la course (champ #notes, masqué par ride-extras.js). Les options à bord se choisissent une fois le chauffeur
+// trouvé, sur sa vraie voiture ; elles lui arrivent par la messagerie de la course (message commençant par OPT).
 // Chauffeur : le menu latéral existant reçoit la même présentation, plus la page « Tenue et service ».
 import { sb, lang, t, esc, icon, toast, euro, toggleLang, currentProfile } from "./core.js";
-import { MODELS, loadCar } from "./car-models.js";
+import { loadCar, keyFor } from "./car-models.js";
 
 const EN = lang === "en";
 const S = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -60,16 +61,17 @@ function picks() {
   } catch { return {}; }
 }
 function savePicks(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* stockage indisponible */ } }
-const chosenServices = () => { const v = picks(); return SERVICES.filter((s) => s.id in v).map((s) => ({ ...s, detail: String(v[s.id] || "") })); };
 const optLabel = (s, v) => (EN && s.opts?.find((o) => o[0] === v)?.[1]) || v;
 const priceOf = (s, v) => s.opts?.find((o) => o[0] === v)?.[2] || s.price || 0;
 const eur = (n) => euro(n * 100).replace(/[,.]00(?=\s|$)/, "");
 const priceTag = (n) => n ? `<b class="lx-price">+${eur(n)}</b>` : `<b class="lx-price free">${EN ? "Free" : "Offert"}</b>`;
 const totalOf = (v) => SERVICES.reduce((n, s) => n + (s.id in v ? priceOf(s, v[s.id]) : 0), 0);
-const servicesNote = () => {
-  const c = chosenServices(), sum = totalOf(picks());
-  return c.length ? (sum ? `SUPPLÉMENT À ENCAISSER : ${sum} €. ` : "") + "Services : " + c.map((s) => s.note + (s.detail ? ` (${s.detail})` : "") + (priceOf(s, s.detail) ? ` +${priceOf(s, s.detail)} €` : "")).join(" ; ") : "";
+/** Texte lu par le chauffeur : options choisies et supplément à encaisser. */
+const noteOf = (v) => {
+  const c = SERVICES.filter((s) => s.id in v), sum = totalOf(v);
+  return c.map((s) => s.note + (v[s.id] ? ` (${v[s.id]})` : "") + (priceOf(s, v[s.id]) ? ` +${priceOf(s, v[s.id])} €` : "")).join(" ; ") + (sum ? `. SUPPLÉMENT À ENCAISSER : ${sum} €` : "");
 };
+const OPT = "Mes options à bord : ";
 /** Demandes ponctuelles et options payantes : une seule course. Température, musique… restent mémorisées pour la suivante. */
 function clearOnce() { const v = picks(); SERVICES.forEach((s) => { if (s.once || (s.id in v && priceOf(s, v[s.id]))) delete v[s.id]; }); savePicks(v); }
 
@@ -152,7 +154,6 @@ button.lx-svc { cursor: pointer; }
 .lx-cab .car .led { animation: lxled 1.7s .35s both; mix-blend-mode: screen; }
 .lx-cab .car .tint { background: linear-gradient(180deg, var(--t), transparent 62%); mix-blend-mode: overlay; opacity: .55; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; transition: opacity .6s; }
 .lx-cab .car .mirror { top: 91%; transform: scaleY(-1); opacity: .2; filter: blur(3px); -webkit-mask-image: linear-gradient(transparent 62%, #000); mask-image: linear-gradient(transparent 62%, #000); }
-.lx-models { display: flex; justify-content: center; gap: 22px; } .lx-models button { min-height: 40px; padding: 0 4px; background: none; border: 0; color: #85858e; font: inherit; font-size: 13px; cursor: pointer; } .lx-models button[aria-pressed="true"] { color: #fff; text-decoration: underline; text-decoration-color: var(--t); text-underline-offset: 7px; }
 @keyframes lxled { 0% { opacity: 0; } 12% { opacity: .9; } 20%, 34% { opacity: .15; } 100% { opacity: 1; } } @keyframes lxrim { from { opacity: 0; } }
 .lx-panel { height: 296px; } .lx-panel > .in { height: 100%; display: flex; flex-direction: column; align-items: center; animation: lxrim .5s ease-out; }
 .lx-stage { flex: 1; min-height: 0; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; } .lx-stage canvas { width: 100%; height: 170px; }
@@ -161,9 +162,8 @@ button.lx-svc { cursor: pointer; }
 .lx-choice button::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: #fff; box-shadow: 0 0 12px 1px var(--t); transform: scaleX(0); transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
 .lx-choice button[aria-pressed="true"] { color: #fff; } .lx-choice button[aria-pressed="true"]::after { transform: none; } .lx-choice small { display: block; font-size: 12px; opacity: .8; }
 .lx-dial { width: 100%; max-width: 262px; touch-action: none; cursor: pointer; outline: none; display: block; } .lx-dial:focus-visible .feel { fill: #fff; text-decoration: underline; }
-.lx-dial .deg, .lx-hours { fill: #fff; font-weight: 200; letter-spacing: -.045em; } .lx-dial .deg { font-size: 84px; } .lx-dial .feel { fill: #a2a2ab; font-size: 16px; }
+.lx-dial .deg { fill: #fff; font-weight: 200; letter-spacing: -.045em; } .lx-dial .deg { font-size: 84px; } .lx-dial .feel { fill: #a2a2ab; font-size: 16px; }
 .lx-step { position: absolute; inset: auto 0 0; display: flex; justify-content: space-between; pointer-events: none; } .lx-step button { width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .07); color: #fff; font-family: inherit; font-size: 25px; font-weight: 300; line-height: 1; cursor: pointer; pointer-events: auto; }
-.lx-ring .arc { transition: stroke-dashoffset .9s cubic-bezier(.2, .8, .2, 1), opacity .4s; }
 .lx-list { width: 100%; height: 100%; overflow-y: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); padding-bottom: 28px; } .lx-list::-webkit-scrollbar { display: none; }
 .lx-list .it { border-bottom: 1px solid rgba(255, 255, 255, .09); } .lx-list .lx-svc { border: 0; padding: 13px 0; } .lx-list .lx-svc strong { font-weight: 500; } .lx-list .lx-price { margin: 0; font-weight: 400; color: #a2a2ab; white-space: nowrap; }
 .lx-list .more { display: none; padding: 0 0 14px; } .lx-list .it.on .more { display: block; } .lx-list input { background: rgba(255, 255, 255, .06); border-color: transparent; } .lx-cab input.miss { border-color: var(--bad); }
@@ -171,9 +171,13 @@ button.lx-svc { cursor: pointer; }
 .lx-tabs button.has::after { content: ""; position: absolute; top: 4px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #fff; box-shadow: 0 0 9px 2px var(--t); }
 .lx-cab button:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
 .lx-cab footer { display: flex; align-items: center; gap: 16px; } .lx-cab footer .btn { margin: 0; flex: 1; } .lx-sum { min-width: 92px; color: #a2a2ab; font-size: 13px; } .lx-sum strong { display: block; color: #fff; font-size: 20px; font-weight: 500; line-height: 1.2; }
-@media (max-height: 700px) { .lx-panel { height: 256px; } .lx-models button { min-height: 32px; } .lx-tabs { padding: 8px 0 10px; } .lx-cab .car { min-height: 118px; } .lx-dial { max-width: 226px; } .lx-stage canvas { height: 130px; } .lx-ring { width: 150px; height: 150px; } }
+@media (max-height: 700px) { .lx-panel { height: 256px; } .lx-tabs { padding: 8px 0 10px; } .lx-cab .car { min-height: 118px; } .lx-dial { max-width: 226px; } .lx-stage canvas { height: 130px; } }
 .lx-pick { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .lx-pick .grow { flex: 1; min-width: 0; } .lx-pick small { display: block; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.lx-pick.lx-ride { margin: 12px 0; } .lx-pick.lx-ride.new { background: #f5f5f7; border-color: #f5f5f7; color: #0a0a0b; font-weight: 600; } .lx-pick.lx-ride.new small { color: #55555d; font-weight: 400; } .lx-pick.lx-ride.new .chev { color: #55555d; }
+.lx-dispo button small { display: block; font-size: 12px; font-weight: 400; opacity: .75; } .lx-hint { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; } .lx-hint svg.i { flex: 0 0 auto; width: 19px; height: 19px; margin-top: 1px; }
+.lx-opts { margin: 12px 0; padding: 14px 16px; border: 1px solid var(--line2); border-radius: 16px; background: var(--card2); } .lx-opts strong { font-size: 16px; } .lx-opts ul { margin: 8px 0 0; padding: 0 0 0 18px; line-height: 1.55; } .lx-opts p { display: flex; justify-content: space-between; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.lx-cab .car .ph.own img { object-fit: cover; -webkit-mask-image: radial-gradient(ellipse 72% 70% at 50% 50%, #000 55%, transparent); mask-image: radial-gradient(ellipse 72% 70% at 50% 50%, #000 55%, transparent); } .lx-cab .car .ph.own::before { display: none; }
 .lx-pick .chev { color: var(--muted); display: flex; }`;
 document.head.appendChild(css);
 
@@ -201,7 +205,6 @@ function openClientMenu({ name, view, go }) {
   const items = [
     ["home", "car", EN ? "Book a driver" : "Réserver un chauffeur"],
     ["later", "clock", EN ? "Schedule a ride" : "Planifier une course"],
-    ["services", "sliders", EN ? "My tailored car" : "Ma voiture sur mesure", EN ? "Temperature, music, drinks, services" : "Température, musique, boissons, services"],
     ["rides", "rides", EN ? "My rides" : "Mes courses"],
     ["profile", "user", EN ? "My profile" : "Mon profil"],
   ];
@@ -342,18 +345,19 @@ function ribbons(cv, st) {
 /** Filtre de lueur partagé par le cadran et l'anneau. */
 const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lxSoft" filterUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="420"><feGaussianBlur stdDeviation="5"/></filter></svg>`;
 
-const TABS = [["clim", EN ? "Climate" : "Climat"], ["son", EN ? "Sound" : "Ambiance"], ["dispo", EN ? "On call" : "À disposition"], ["services", "Services"]];
+const TABS = [["clim", EN ? "Climate" : "Climat"], ["son", EN ? "Sound" : "Ambiance"], ["services", "Services"]];
 const LIST = ["bagages", "boisson", "vol", "serviette", "recharge", "discretion"];
 
-function openCabin(onDone) {
+/** ride = { v: choix, car: clé du rendu de nuit, photo: vraie photo, name, driver } ; onDone(v) enregistre et envoie. */
+function openCabin(ride, onDone) {
   if (document.querySelector(".lx-cab")) return;
-  const v = picks(), by = (id) => SERVICES.find((s) => s.id === id); let tab;
+  const v = { ...ride.v }, by = (id) => SERVICES.find((s) => s.id === id); let tab;
   const st = { c: [1, 1, 1], e: 0, mood: "Silence" };
   const el = document.createElement("div"); el.className = "lx-cab";
   el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", EN ? "My tailored car" : "Ma voiture sur mesure");
-  el.innerHTML = `<canvas class="fog"></canvas><header><div><h2>${EN ? "My tailored car" : "Ma voiture sur mesure"}</h2><small>${EN ? "Model depends on the available driver" : "Modèle selon le chauffeur disponible"}</small></div><button class="iconbtn" data-x aria-label="${t("close")}">${icon("x")}</button></header>
+  el.innerHTML = `<canvas class="fog"></canvas><header><div><h2>${EN ? "My tailored car" : "Ma voiture sur mesure"}</h2><small>${esc(ride.name)}${ride.driver ? ` · ${EN ? "driven by" : "avec"} ${esc(ride.driver)}` : ""}</small></div><button class="iconbtn" data-x aria-label="${t("close")}">${icon("x")}</button></header>
     ${DEFS}<div class="car"><div class="ph"></div></div>
-    <div class="lx-models">${MODELS.map((m) => `<button type="button" data-m="${m.key}">${m.name.replace(/^(Mercedes|Renault) /, "")}</button>`).join("")}</div><div class="lx-panel"></div>
+    <div class="lx-panel"></div>
     <div class="lx-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}">${l}</button>`).join("")}</div>
     <footer><div class="lx-sum" aria-live="polite"></div><button class="btn" data-ok>${EN ? "Confirm" : "Valider"}</button></footer>`;
   const $q = (x) => el.querySelector(x), panel = $q(".lx-panel");
@@ -365,9 +369,6 @@ function openCabin(onDone) {
     el.querySelectorAll("[data-tab]").forEach((b) => { const k = b.dataset.tab; b.setAttribute("aria-selected", k === tab); b.classList.toggle("has", k === "services" ? LIST.some((x) => x in v) : k in v); });
     panel.querySelectorAll("[data-o]").forEach((b) => b.setAttribute("aria-pressed", v[b.dataset.for] === b.dataset.o));
     panel.querySelectorAll("[data-s]").forEach((d) => { const on = d.dataset.s in v; d.classList.toggle("on", on); d.querySelector(".lx-svc").setAttribute("aria-checked", on); });
-    const h = parseInt(v.dispo) || 0;
-    panel.querySelectorAll(".arc").forEach((a) => { a.style.strokeDashoffset = 100 - h / 8 * 100; a.style.opacity = h ? 1 : 0; });
-    const hours = panel.querySelector(".lx-hours"); if (hours) hours.textContent = `${h} h`;
     const n = totalOf(v), k = Object.keys(v).length;
     $q(".lx-sum").innerHTML = `${k} option${k > 1 ? "s" : ""}<strong>${n ? "+" + eur(n) : k ? (EN ? "Free" : "Offert") : "0 €"}</strong>`;
   };
@@ -376,13 +377,11 @@ function openCabin(onDone) {
     return `<div class="it" data-s="${s.id}"><button type="button" class="lx-svc" role="checkbox"><span class="grow"><strong>${s.name}</strong><small>${s.desc}</small></span><b class="lx-price">${min ? "+" + eur(min) : EN ? "Free" : "Offert"}</b><span class="tick">${icon("check")}</span></button>
       ${s.opts ? `<div class="more">${choice(s)}</div>` : s.ask ? `<div class="more"><input data-ask maxlength="120" autocomplete="off" placeholder="${esc(s.ask)}" aria-label="${esc(s.ask)}" value="${esc(v[s.id] || "")}"></div>` : ""}</div>`;
   };
-  const RING = `<svg class="lx-ring" viewBox="0 0 200 200" width="190" height="190"><circle cx="100" cy="100" r="88" fill="none" stroke="#2b2b31" stroke-width="2"/>${['filter="url(#lxSoft)" stroke="var(--t)"', 'stroke="#fff"'].map((x) => `<circle class="arc" cx="100" cy="100" r="88" pathLength="100" fill="none" stroke-width="2.4" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 100 100)" ${x}/>`).join("")}<text class="lx-hours" x="100" y="120" text-anchor="middle" font-size="58"></text></svg>`;
   const show = (k) => {
     tab = k; const s = by(k);
     panel.innerHTML = `<div class="in">${k === "services" ? `<div class="lx-list">${LIST.map((x) => row(by(x))).join("")}</div>`
-      : `<div class="lx-stage">${k === "son" ? "<canvas></canvas>" : k === "dispo" ? RING : ""}</div>${s.opts ? `<p class="lx-line">${s.desc}</p>${choice(s)}` : ""}`}</div>`;
+      : `<div class="lx-stage">${k === "son" ? "<canvas></canvas>" : ""}</div>${s.opts ? `<p class="lx-line">${s.desc}</p>${choice(s)}` : ""}`}</div>`;
     if (k === "clim") climateDial(panel.querySelector(".lx-stage"), num(v.clim) || 21, (d) => { v.clim = `${String(d).replace(".", ",")} °C`; sync(); });
-    if (k === "dispo") panel.offsetWidth; // l'anneau part de zéro
     panel.querySelectorAll("[data-o]").forEach((b) => b.onclick = () => {
       const id = b.dataset.for;
       if (v[id] === b.dataset.o && !LIST.includes(id)) delete v[id]; else v[id] = b.dataset.o; // retoucher le même choix l'enlève
@@ -395,41 +394,27 @@ function openCabin(onDone) {
     if (k === "son") ribbons(panel.querySelector("canvas"), st);
   };
   el.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => show(b.dataset.tab));
-  // vraies photos : on passe d'un modèle à l'autre, les phares s'allument
-  let shown = null;
-  const showCar = async (key) => {
-    shown = key;
-    el.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === key));
-    const c = await loadCar(key).catch(() => null); if (!c || shown !== key) return;
-    const m = MODELS.find((x) => x.key === key), box = $q(".car .ph");
-    box.innerHTML = `<img class="base" src="${c.photo}" alt="${m.name}"><i class="tint" style="-webkit-mask-image:url(${c.photo});mask-image:url(${c.photo})"></i><img class="led" src="${c.on}" alt=""><img class="mirror" src="${c.photo}" alt="">`;
-  };
-  el.querySelectorAll("[data-m]").forEach((b) => b.onclick = () => showCar(b.dataset.m));
-  let x0 = null; const car = $q(".car");
-  car.onpointerdown = (e) => { x0 = e.clientX; };
-  car.onpointerup = (e) => { if (x0 == null) return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) < 40) return; const i = MODELS.findIndex((m) => m.key === shown); showCar(MODELS[(i + (d < 0 ? 1 : MODELS.length - 1)) % MODELS.length].key); };
+  // la voiture du chauffeur : rendu de nuit si on l'a, sinon sa photo ; sans photo, on laisse la lumière seule
+  const box = $q(".car .ph");
+  if (ride.car) loadCar(ride.car).then((c) => { box.innerHTML = `<img class="base" src="${c.photo}" alt="${esc(ride.name)}"><i class="tint" style="-webkit-mask-image:url(${c.photo});mask-image:url(${c.photo})"></i><img class="led" src="${c.on}" alt=""><img class="mirror" src="${c.photo}" alt="">`; }).catch(() => {});
+  else if (ride.photo) { box.classList.add("own"); box.innerHTML = `<img src="${esc(ride.photo)}" alt="${esc(ride.name)}">`; }
+  else box.remove();
   el.addEventListener("dblclick", (e) => e.preventDefault());
   const close = closable(() => el.remove());
   $q("[data-x]").onclick = close;
   $q("[data-ok]").onclick = () => {
     // un suivi de vol sans numéro est inutilisable pour le chauffeur
     if ("vol" in v && !v.vol) { show("services"); const i = $q("[data-ask]"); i.classList.add("miss"); i.focus(); toast(EN ? "Enter your flight number." : "Indiquez votre numéro de vol.", true); return; }
-    savePicks(v); close(); onDone?.();
+    close(); onDone(v);
   };
-  document.body.appendChild(el); show("clim"); showCar(MODELS[0].key); fog($q(".fog"), st); $q("[data-x]").focus({ preventScroll: true });
+  document.body.appendChild(el); show("clim"); fog($q(".fog"), st); $q("[data-x]").focus({ preventScroll: true });
 }
-/** Ligne « Services » du formulaire de réservation. */
-function servicesRow() {
-  const c = chosenServices();
-  return `<button type="button" class="lx-pick" id="svcBtn">${icon("sliders")}<span class="grow">${EN ? "My tailored car" : "Ma voiture sur mesure"}<small>${c.length ? esc(c.map((s) => s.name + (s.detail ? ` (${optLabel(s, s.detail)})` : "")).join(", ")) : (EN ? "Temperature, music, drinks, services" : "Température, musique, boissons, services")}</small></span><span class="chev">${icon("chevR")}</span></button>`;
-}
-
 // ------------------------------------------------------------------ espace chauffeur
 function openStandards() {
   const m = document.createElement("div"); m.className = "modal";
   m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
   m.innerHTML = `<div><h2 style="margin:0 0 4px;font-size:22px">${EN ? "Dress and service" : "Tenue et service"}</h2>
-    <p class="muted" style="margin:0 0 6px">${EN ? "Dark suit, white shirt and tie on every ride. Below, what clients can request. Their choices appear in the booking note. Collect the supplement shown there, on top of the fare." : "Costume sombre, chemise blanche et cravate à chaque course. Ci-dessous, ce que le client peut demander. Ses choix s'affichent dans la note de la course. Encaissez le supplément indiqué, en plus de la course."}</p>
+    <p class="muted" style="margin:0 0 6px">${EN ? "Dark suit, white shirt and tie on every ride. Below, what clients can request. Their choices appear on your ride screen. Collect the supplement shown there, on top of the fare." : "Costume sombre, chemise blanche et cravate à chaque course. Ci-dessous, ce que le client peut demander. Il choisit une fois que vous avez accepté : ses choix s'affichent sur votre écran de course. Encaissez le supplément indiqué, en plus de la course."}</p>
     ${SERVICES.map((s) => `<div class="lx-svc">${s.ic}<span class="grow"><strong>${s.name}</strong><small>${s.desc}</small>${s.opts?.some((o) => o[2]) ? `<b class="lx-price">${s.opts.map((o) => `${optLabel(s, o[0])} ${o[2] ? "+" + eur(o[2]) : "0 €"}`).join(" · ")}</b>` : priceTag(s.price)}</span></div>`).join("")}
     <button class="btn secondary" data-ok>${t("close")}</button></div>`;
   const close = closable(() => m.remove());
@@ -449,6 +434,25 @@ if (/chauffeur/.test(location.pathname)) {
     b.onclick = () => { d.querySelector("#dClose").click(); openStandards(); };
     d.querySelector("#dHelp").before(b);
   }).observe(document.body, { childList: true });
+  // écran de course : dernières options envoyées par le client
+  const got = {}; let timer = null;
+  const show = (p) => {
+    const id = p.dataset.booking, x = got[id]; let box = p.querySelector(".lx-opts");
+    if (!x) { box?.remove(); return; }
+    if (box?.dataset.t === x) return;
+    if (!box) { box = document.createElement("div"); box.className = "lx-opts"; const at = p.querySelector("#slideSlot"); if (!at) return; at.before(box); }
+    const [list, sum] = x.split(". SUPPLÉMENT À ENCAISSER : ");
+    box.dataset.t = x; box.innerHTML = `<strong>${EN ? "Client's options" : "Options du client"}</strong><ul>${list.split(" ; ").map((o) => `<li>${esc(o)}</li>`).join("")}</ul>${sum ? `<p>${EN ? "Supplement to collect" : "Supplément à encaisser"}<b>+${esc(sum)}</b></p>` : ""}`;
+  };
+  const read = async () => {
+    const id = document.querySelector("#navPanel")?.dataset.booking; if (!id) return;
+    const { data, error } = await sb.from("messages").select("body").eq("booking_id", id).like("body", OPT + "%").order("created_at", { ascending: false }).limit(1);
+    if (error) return;
+    const x = data?.[0]?.body?.startsWith(OPT) ? data[0].body.slice(OPT.length) : "", had = id in got, now = x === "aucune" ? "" : x;
+    if (had && got[id] !== now) { toast(EN ? "The client updated their options." : "Le client a choisi ses options."); navigator.vibrate?.([120, 60, 120]); }
+    got[id] = now; const p = document.querySelector("#navPanel"); if (p?.dataset.booking === id) show(p);
+  };
+  new MutationObserver(() => { const p = document.querySelector("#navPanel"); if (!p?.dataset.booking) return; show(p); clearTimeout(timer); timer = setTimeout(read, 400); }).observe(document.querySelector("#overlay"), { childList: true, subtree: true });
 }
 
 // ------------------------------------------------------------------ espace client
@@ -467,18 +471,58 @@ if (!/chauffeur|admin/.test(location.pathname)) {
   const go = async (k) => {
     if (k === "home") goHome("now");
     else if (k === "later") goHome("later");
-    else if (k === "services") openCabin(applyServices);
     else if (k === "help") location.href = "legal.html#aide";
     else if (k === "lang") { toggleLang(); location.reload(); }
     else if (k === "logout") { await sb.auth.signOut(); location.reload(); }
     else tab(k)?.click();
   };
-  function applyServices() {
-    const slot = q("#svcSlot"); if (!slot) return;
-    slot.innerHTML = servicesRow();
-    q("#svcBtn").onclick = () => openCabin(applyServices);
-    q("#notes").value = servicesNote();
-    if (q("#bookBtn")) q("#quoteBtn").click(); // prix déjà affichés : on les redemande pour que la note soit à jour
+  /** Réservation : seule la mise à disposition se choisit avant (elle engage le chauffeur). */
+  const dispo = SERVICES.find((s) => s.id === "dispo");
+  const bookingNote = () => { const h = picks().dispo; return h ? "Services : " + noteOf({ dispo: h }) : ""; };
+  function drawSlot(slot) {
+    const h = picks().dispo || "";
+    slot.innerHTML = `<label>${dispo.name}</label><div class="seg lx-dispo">${[["", EN ? "None" : "Sans"], ...dispo.opts.map((o) => [o[0], o[0], o[2]])].map(([k, l, p]) => `<button type="button" data-h="${k}" class="${h === k ? "on" : ""}">${l}${p ? `<small>+${eur(p)}</small>` : ""}</button>`).join("")}</div>
+      <p class="lx-hint">${icon("sliders")}<span>${EN ? "Temperature, music, drinks: choose your options as soon as your driver is found, on their actual car." : "Température, musique, boissons : choisissez vos options dès que votre chauffeur est trouvé, sur sa vraie voiture."}</span></p>`;
+    slot.querySelectorAll("[data-h]").forEach((b) => b.onclick = () => {
+      const v = picks(); if (b.dataset.h) v.dispo = b.dataset.h; else delete v.dispo; savePicks(v); drawSlot(slot);
+      q("#notes").value = bookingNote();
+      if (q("#bookBtn")) q("#quoteBtn").click(); // prix déjà affichés : on les redemande pour que la note soit à jour
+    });
+  }
+
+  // ---- suivi : options à bord, une fois le chauffeur trouvé
+  const RIDE = "servicesRide";
+  const saved = (id) => { try { const x = JSON.parse(localStorage.getItem(RIDE)); return x?.id === id ? x.v : null; } catch { return null; } };
+  async function openRide(id, btn) {
+    btn.disabled = true;
+    try {
+      const { data: b } = await sb.from("bookings").select("vehicle_id, driver_user_id").eq("id", id).maybeSingle();
+      const [{ data: car }, { data: who }] = await Promise.all([
+        b?.vehicle_id ? sb.from("vehicles").select("make, model, photo_url").eq("id", b.vehicle_id).maybeSingle() : { data: null },
+        b?.driver_user_id ? sb.from("profiles").select("display_name").eq("id", b.driver_user_id).maybeSingle() : { data: null }]);
+      const name = [car?.make, car?.model].filter(Boolean).join(" ") || (EN ? "Your driver's car" : "La voiture de votre chauffeur");
+      const { dispo: _, ...usual } = picks(); // préférences de la dernière fois, déjà cochées
+      openCabin({ v: saved(id) || usual, car: keyFor(car?.photo_url, name), photo: car?.photo_url, name, driver: String(who?.display_name || "").split(" ")[0] }, async (v) => {
+        const text = OPT + (noteOf(v) || "aucune"), before = saved(id);
+        if (before ? text !== OPT + (noteOf(before) || "aucune") : Object.keys(v).length) {
+          const { error } = await sb.from("messages").insert({ booking_id: id, body: text });
+          if (error) { toast(EN ? "Options not sent. Please try again." : "Options non envoyées. Réessayez.", true); return; }
+          toast(EN ? "Options sent to your driver." : "Options envoyées à votre chauffeur.");
+        }
+        try { localStorage.setItem(RIDE, JSON.stringify({ id, v })); } catch { /* stockage indisponible */ }
+        savePicks(v); clearOnce(); // on garde les goûts (température, musique…) pour la prochaine fois
+        q("#tPanel .lx-ride")?.remove(); rideRow();
+      });
+    } finally { btn.disabled = false; }
+  }
+  function rideRow() {
+    const p = q("#tPanel"), id = p?.dataset.booking; if (!id || !p.querySelector("#chatBtn") || p.querySelector(".lx-ride")) return;
+    const v = saved(id), c = v ? SERVICES.filter((s) => s.id in v) : [], sum = v ? totalOf(v) : 0;
+    const b = document.createElement("button"); b.type = "button"; b.className = "lx-pick lx-ride" + (c.length ? "" : " new");
+    b.innerHTML = `${icon("sliders")}<span class="grow">${c.length ? (EN ? "My options" : "Mes options") : (EN ? "Tailor my ride" : "Personnaliser mon trajet")}<small>${c.length ? esc(c.map((s) => s.name + (v[s.id] ? ` (${optLabel(s, v[s.id])})` : "")).join(", ")) + (sum ? ` · +${eur(sum)} ${EN ? "to the driver" : "à régler au chauffeur"}` : "") : (EN ? "Temperature, music, drinks, services" : "Température, musique, boissons, services")}</small></span><span class="chev">${icon("chevR")}</span>`;
+    b.onclick = () => openRide(id, b);
+    const rows = [...p.querySelectorAll(".person")], car = rows.find((x) => x.querySelector(":scope > .badge"));
+    (car || p.querySelector("#chatBtn").closest(".person")).after(b);
   }
   function install() {
     // connecté (barre d'onglets visible) : le bouton de langue laisse la place au menu, où la langue se trouve aussi
@@ -492,8 +536,7 @@ if (!/chauffeur|admin/.test(location.pathname)) {
     if (notes && !q("#svcSlot")) {
       const slot = document.createElement("div"); slot.id = "svcSlot";
       notes.previousElementSibling.before(slot);
-      slot.innerHTML = servicesRow(); notes.value = servicesNote();
-      q("#svcBtn").onclick = () => openCabin(applyServices);
+      drawSlot(slot); notes.value = bookingNote();
       // « Plus tard » resté choisi mais heure perdue en changeant d'onglet : on remet l'heure proposée (sinon départ immédiat)
       const later = q('#whenSeg [data-w="later"].on'); if (later && !q("#at").value) setTimeout(() => later.click());
     }
@@ -501,14 +544,15 @@ if (!/chauffeur|admin/.test(location.pathname)) {
   // prix affichés : on rappelle ce qui n'y est pas compris ; course créée (écran de suivi) : on oublie les demandes ponctuelles
   function notices() {
     const book = q("#bookBtn"); if (!book) return;
-    const extra = totalOf(picks()), priceEl = q("#quotes .vehicle.on .price"); let box = q(".lx-extra");
+    const extra = picks().dispo ? priceOf(dispo, picks().dispo) : 0, priceEl = q("#quotes .vehicle.on .price"); let box = q(".lx-extra");
     if (!extra || !priceEl) { box?.remove(); return; }
     const raw = priceEl.textContent.replace(/[^\d.,]/g, ""), fare = parseFloat(EN ? raw.replace(/,/g, "") : raw.replace(",", "."));
-    const html = `<div><span>${EN ? "Ride" : "Course"}</span><span>${eur(fare)}</span></div><div><span>${EN ? "Options, paid to the driver" : "Options, à régler au chauffeur"}</span><span>+${eur(extra)}</span></div><div class="tot"><span>Total</span><span>${eur(fare + extra)}</span></div>`;
+    const html = `<div><span>${EN ? "Ride" : "Course"}</span><span>${eur(fare)}</span></div><div><span>${EN ? "Driver at your disposal, paid to the driver" : "Mise à disposition, à régler au chauffeur"}</span><span>+${eur(extra)}</span></div><div class="tot"><span>Total</span><span>${eur(fare + extra)}</span></div>`;
     if (!box) { box = document.createElement("div"); box.className = "lx-extra"; book.before(box); }
     if (box.dataset.k !== fare + "|" + extra) { box.dataset.k = fare + "|" + extra; box.innerHTML = html; }
   }
   new MutationObserver(() => { if (q("#tMap")) clearOnce(); }).observe(q("#overlay"), { childList: true });
+  new MutationObserver(rideRow).observe(q("#overlay"), { childList: true, subtree: true });
   const mo = new MutationObserver(() => { install(); notices(); });
   for (const id of ["#top", "#app", "#tabbar"]) mo.observe(q(id), { childList: true, subtree: id === "#app", attributes: id === "#tabbar", attributeFilter: id === "#tabbar" ? ["class"] : undefined });
   install();
