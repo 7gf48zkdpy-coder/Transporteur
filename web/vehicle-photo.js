@@ -1,8 +1,10 @@
 // Transporteur VTC — photo du véhicule.
 //  • Espace chauffeur : « Mon véhicule » permet d'ajouter / changer la photo de la voiture ; elle s'affiche aussi dans « Mon profil ».
 //  • Appli client : pendant la course, la photo de la voiture du chauffeur remplace l'icône à côté du modèle et de la plaque.
+//  • Pas de photo envoyée ? Si le modèle est connu (car-models.js : BMW i5, Mercedes Classe E, Classe S), on montre la photo du modèle.
 // Les photos sont rangées dans le dossier public « avatars/<id du chauffeur>/ » et l'adresse est gardée dans vehicles.photo_url.
 import { sb, toast, esc, busy } from "./core.js";
+import { studioHtml } from "./car-models.js";
 
 const css = document.createElement("style");
 css.textContent = `
@@ -16,6 +18,11 @@ css.textContent = `
 .veh-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 10px;
   -webkit-mask-image: radial-gradient(ellipse 70% 72% at 50% 50%, #000 52%, transparent 100%); mask-image: radial-gradient(ellipse 70% 72% at 50% 50%, #000 52%, transparent 100%); }
 .person .veh-thumb { width: 96px; height: 56px; }
+.studio { position: relative; display: block; width: 100%; aspect-ratio: 1040 / 492; } .studio img { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; object-fit: contain !important; border-radius: 0 !important; -webkit-mask-image: none !important; mask-image: none !important; }
+.studio img + img { mix-blend-mode: screen; }
+.veh-photo .studio { position: absolute; inset: 8% 4%; width: auto; aspect-ratio: auto; } .veh-photo.is-studio { background: radial-gradient(80% 70% at 50% 45%, #34343b, #09090b 75%); }
+.veh-photo .ex { position: absolute; left: 14px; top: 11px; color: #a2a2ab; font-size: 12px; }
+.veh-hero { margin: 4px 0 2px; padding: 8px 10px 4px; border-radius: 16px; background: radial-gradient(75% 80% at 50% 45%, #303036, transparent 78%); } .veh-hero .studio { max-width: 330px; margin: 0 auto; }
 .veh-plate { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 8px; background: #13244a; color: #cfe0ff; font-size: 13px; font-weight: 600; letter-spacing: .02em; }`;
 document.head.appendChild(css);
 
@@ -25,7 +32,7 @@ const isDriverApp = /chauffeur/.test(location.pathname);
 async function myVehicle() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return null;
-  const { data } = await sb.from("vehicles").select("id, driver_user_id, photo_url").eq("driver_user_id", session.user.id)
+  const { data } = await sb.from("vehicles").select("id, driver_user_id, photo_url, make, model").eq("driver_user_id", session.user.id)
     .order("created_at", { ascending: false }).limit(1);
   return data?.[0] || null;
 }
@@ -64,8 +71,10 @@ async function enhanceVehicleForm(form) {
   box.className = "veh-photo";
   form.prepend(box);
   const v = await myVehicle();
+  const studio = v && !v.photo_url ? await studioHtml(`${v.make} ${v.model}`) : null;
   const draw = (url) => {
-    box.innerHTML = url ? `<img src="${esc(url)}" alt="Photo du véhicule">`
+    box.classList.toggle("is-studio", !url && !!studio);
+    box.innerHTML = !url && studio ? `${studio}<span class="ex">Photo du modèle</span>` : url ? `<img src="${esc(url)}" alt="Photo du véhicule">`
       : `<div class="ph">${CAR}<span>${v ? "Ajoutez une photo de votre voiture" : "Enregistrez d'abord votre véhicule"}</span></div>`;
     if (v) {
       const b = document.createElement("button");
@@ -82,7 +91,10 @@ async function enhanceVehicleRow(row) {
   const v = await myVehicle();
   const vic = row.querySelector(".vic");
   if (v?.photo_url && vic) { vic.className = "veh-thumb"; vic.removeAttribute("style"); vic.innerHTML = `<img src="${esc(v.photo_url)}" alt="">`; }
-  else if (v && vic) vic.remove();                                // pas de vraie photo → pas d'image du tout
+  else if (v && vic) {
+    const st = await studioHtml(`${v.make} ${v.model}`);
+    if (st) { vic.className = "veh-thumb"; vic.removeAttribute("style"); vic.innerHTML = st; } else vic.remove();
+  }                                // pas de vraie photo → pas d'image du tout
   const smalls = row.querySelectorAll(".body small");          // dernière ligne = immatriculation → pastille
   const plate = smalls[smalls.length - 1];
   if (smalls.length > 1 && plate) { const b = document.createElement("span"); b.className = "veh-plate"; b.textContent = plate.textContent; plate.replaceWith(b); }
@@ -103,7 +115,13 @@ async function enhanceClientRide(panel) {
   }
   const url = await byPlate.get(plate);
   if (!icon.isConnected) return;
-  if (!url) { icon.remove(); return; }                             // pas de vraie photo → pas d'image du tout
+  if (!url) {
+    const st = await studioHtml(row.querySelector("strong")?.textContent);
+    if (!icon.isConnected) return;
+    icon.remove();
+    if (st) { const h = document.createElement("div"); h.className = "veh-hero"; h.innerHTML = st; row.before(h); }
+    return;
+  }                             // pas de vraie photo → pas d'image du tout
   const thumb = document.createElement("div");
   thumb.className = "veh-thumb";
   thumb.innerHTML = `<img src="${esc(url)}" alt="Véhicule du chauffeur">`;
