@@ -2,7 +2,7 @@
 // Module d'habillage : il réorganise les écrans dessinés par client.js, driver.js et admin.js, sans toucher à leur logique.
 //  • Client : la voiture de nuit, puis une réservation épurée ; la carte passe juste au-dessus des prix.
 //  • Chauffeur : sa voiture ; les phares s'allument quand il est en ligne.
-//  • Administrateur : trois voitures en éventail, le chiffre d'affaires du jour et la courbe des 7 derniers jours.
+//  • Administrateur : trois voitures alignées, le chiffre d'affaires du jour et la courbe des 7 derniers jours.
 import { sb, lang, icon, esc, currentProfile } from "./core.js";
 import { loadCar, retouchedHtml, studioHtml } from "./car-models.js";
 import { fog, hello, heroHtml } from "./menu-luxe.js";
@@ -46,9 +46,9 @@ body.lx-open header.top img { box-shadow: none !important; }
 .lx-drive #homeMap { border-radius: 20px; margin-bottom: 0; } .lx-drive .section-title { font-size: 20px; margin-top: 26px; }
 /* administrateur */
 .lx-open-hero.lx-adm { height: auto; min-height: 0; padding-bottom: 6px; } .lx-adm .car { flex: 0 0 auto; padding: 8px 0 0; } .lx-adm .lx-open-txt { padding: 0 20px; }
-/* trois voitures en éventail : Classe S et BMW en retrait, Range Rover devant ; les phares s'allument l'un après l'autre */
+/* trois voitures de trois quarts, tournées du même côté : Range Rover devant, puis BMW, puis Classe S (photo retournée) */
 .lx-open-hero .ph.fleet { width: min(100%, 480px); aspect-ratio: 100 / 47; } .lx-open-hero .ph.fleet::before { left: -8%; right: -8%; bottom: -4%; height: 54%; background: radial-gradient(closest-side, #000 48%, transparent); } .lx-open-hero .fleet > span { position: absolute; }
-.fleet .f1 { left: 1.5%; top: 15%; width: 50%; aspect-ratio: 1040 / 492; } .fleet .f2 { left: 48.5%; top: 15%; width: 50%; aspect-ratio: 1040 / 492; } .fleet .f3 { left: 28.5%; top: 12%; width: 43%; aspect-ratio: 900 / 635; }
+.fleet .f1 { left: 54.5%; top: 14%; width: 44%; aspect-ratio: 1040 / 492; transform: scaleX(-1); } .fleet .f2 { left: 29%; top: 17%; width: 48%; aspect-ratio: 1040 / 492; } .fleet .f3 { left: 1.5%; top: 14%; width: 51%; aspect-ratio: 1000 / 634; }
 .fleet .f1 .base, .fleet .f2 .base { filter: brightness(.8); } .lx-open-hero .fleet .f1 .led { animation-delay: .5s; } .lx-open-hero .fleet .f2 .led { animation-delay: 1s; } .lx-open-hero .fleet .f3 .led { animation-delay: 1.6s; } .lx-adm .hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .lx-adm .hd h1 { font-size: 24px; font-weight: 500; } .lx-adm .hd p { font-size: 14px; } .lx-adm .hd p::first-letter { text-transform: uppercase; }
 .lx-adm .ca { display: block; margin: 20px 0 0; padding: 0; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; } .lx-adm .ca b { display: block; font-size: clamp(56px, 17vw, 76px); font-weight: 200; line-height: 1; letter-spacing: -.055em; } .lx-adm .ca small { display: block; margin-top: 8px; color: #b9b9c2; font-size: 15px; }
 .lx-adm .live { background: rgba(255, 255, 255, .07); border-color: transparent; font-weight: 500; }
