@@ -167,8 +167,8 @@ button.lx-svc { cursor: pointer; }
 .lx-pick .chev { color: var(--muted); display: flex; }`;
 document.head.appendChild(css);
 
-const heroHtml = (title, sub) => `<div class="lx-hero">${HERO}<img class="logo" src="icon.svg" alt=""><div class="lx-hi"><h2>${esc(title)}</h2><p>${esc(sub)}</p></div></div>`;
-const hello = (name) => {
+export const heroHtml = (title, sub) => `<div class="lx-hero">${HERO}<img class="logo" src="icon.svg" alt=""><div class="lx-hi"><h2>${esc(title)}</h2><p>${esc(sub)}</p></div></div>`;
+export const hello = (name) => {
   const h = new Date().getHours(), first = String(name || "").trim().split(/\s+/)[0];
   const g = EN ? (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") : (h >= 5 && h < 18 ? "Bonjour" : "Bonsoir");
   return first ? `${g}, ${first}` : g;
@@ -263,7 +263,7 @@ const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const MOOD = { Jazz: [.62, 1.5], Classique: [.95, .75], Lounge: [.42, .95], Silence: [.02, .4] }; // amplitude, vitesse
 
 /** Voile lumineux en fond (WebGL). st = { c: [r, g, b], e: énergie }. S'arrête tout seul quand l'écran est fermé. */
-function fog(cv, st) {
+export function fog(cv, st) {
   const gl = cv.getContext("webgl", { antialias: false, alpha: false, powerPreference: "low-power" });
   if (!gl) { cv.remove(); return; }
   const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
@@ -291,7 +291,7 @@ function fog(cv, st) {
   const frame = (ms) => {
     if (!cv.isConnected) { gl.getExtension("WEBGL_lose_context")?.loseContext(); return; }
     requestAnimationFrame(frame);
-    if (ms - last < 32) return; last = ms; // 30 images/s : fluide sans vider la batterie
+    if (ms - last < 32 || cv.getBoundingClientRect().bottom < 0) return; last = ms; // 30 images/s : fluide sans vider la batterie
     const W = Math.round(cv.clientWidth * .75), H = Math.round(cv.clientHeight * .75);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
     const b = car.getBoundingClientRect(), k = CALM ? 1 : .07;
