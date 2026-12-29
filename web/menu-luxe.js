@@ -25,29 +25,39 @@ const SERVICES = [
     desc: EN ? "Your driver stays with you between meetings." : "Le chauffeur reste avec vous entre vos rendez-vous.",
     opts: [["2 h", "2 h", 90], ["4 h", "4 h", 170], ["8 h", "8 h", 320]],
     ic: S('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 12.5h18M12 11v3"/>') },
-  { id: "commande", note: "Récupérer une commande avant la prise en charge", once: true, price: 15, name: EN ? "Collect an order first" : "Récupération de commande",
-    desc: EN ? "Your driver collects your prepaid order, then picks you up." : "Le chauffeur récupère votre commande déjà payée, puis passe vous prendre.",
-    ask: EN ? "Shop, address, order name or number" : "Boutique, adresse, nom ou n° de commande",
-    ic: S('<path d="M5 8h14l1 13H4zM8.5 11V7a3.5 3.5 0 0 1 7 0v4"/>') },
+  // Règle : rien qui oblige le chauffeur à quitter sa voiture (stationnement gênant). Tout se fait à la portière ou à bord.
+  { id: "bagages", note: "Réception des bagages", once: true, name: EN ? "Luggage reception" : "Réception des bagages",
+    desc: EN ? "At the airport or hotel: taken at the car and loaded for you." : "À l'aéroport ou à l'hôtel : valises prises à la voiture et chargées pour vous.",
+    opts: [["Aéroport", "Airport"], ["Hôtel", "Hotel"]],
+    ic: S('<rect x="5" y="8" width="14" height="12" rx="2"/><path d="M9 8V4h6v4M9 12v4M15 12v4M8 20v1.5M16 20v1.5"/>') },
   { id: "boisson", note: "Boisson", name: EN ? "Drinks on board" : "Boissons à bord",
     desc: EN ? "Chilled and ready when you get in." : "Fraîches, prêtes à votre arrivée.",
     opts: [["Eau plate", "Still water"], ["Eau gazeuse", "Sparkling water"], ["Jus de fruits", "Fruit juice", 4]],
     ic: S('<path d="M6 4h12l-1.5 17h-9zM6.6 10h10.8"/>') },
-  { id: "bagages", note: "Service bagages", name: EN ? "Luggage service" : "Service bagages",
-    desc: EN ? "Suitcases loaded, then carried to your door or room." : "Valises chargées, puis montées jusqu'à votre porte ou votre chambre.",
-    ic: S('<rect x="5" y="8" width="14" height="12" rx="2"/><path d="M9 8V4h6v4M9 12v4M15 12v4M8 20v1.5M16 20v1.5"/>') },
-  { id: "accueil", price: 10, note: "Accueil à la réception de l'hôtel ou aux arrivées, avec pancarte", name: EN ? "Hotel or airport welcome" : "Accueil hôtel ou aéroport",
-    desc: EN ? "At reception or arrivals, with your name on a sign." : "À la réception ou aux arrivées, avec une pancarte à votre nom.",
-    ic: S('<path d="M4 18h16M5.5 18a6.5 6.5 0 0 1 13 0M12 11.5V8.5M10 8.5h4M3 21h18"/>') },
-  { id: "costume", note: "Chauffeur en costume", name: EN ? "Driver in a suit" : "Chauffeur en costume",
-    desc: EN ? "Dark suit, white shirt and tie." : "Costume sombre, chemise blanche et cravate.",
-    ic: S('<path d="M8 3 4 6v15h16V6l-4-3M8 3l4 9 4-9M8 3h8M12 12v9M10.8 5h2.4l-.5 2.5h-1.4z"/>') },
+  { id: "vol", note: "Suivi du vol", once: true, name: EN ? "Flight tracking" : "Suivi de votre vol",
+    desc: EN ? "Flight delayed? Your driver adjusts the pick-up time." : "Vol en retard ? Le chauffeur adapte l'heure de prise en charge.",
+    ask: EN ? "Flight number, e.g. AF1234" : "Numéro de vol, par ex. AF1234",
+    ic: S('<path d="M3 13l18-8-6 15-3.5-5.5z"/>') },
+  { id: "serviette", note: "Serviette rafraîchissante", name: EN ? "Refreshing towel" : "Serviette rafraîchissante",
+    desc: EN ? "Individually wrapped, handed to you on board." : "Sous sachet individuel, remise à bord.",
+    ic: S('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>') },
+  { id: "recharge", note: "Wi-Fi et recharge", name: EN ? "Wi-Fi and charging" : "Wi-Fi et recharge",
+    desc: EN ? "The right cable and a connection, ready at your seat." : "Le bon câble et la connexion, prêts à votre place.",
+    opts: [["iPhone Lightning", "iPhone Lightning"], ["USB-C", "USB-C"], ["Wi-Fi seul", "Wi-Fi only"]],
+    ic: S('<path d="M13 3 6 13h5l-1 8 8-11h-5z"/>') },
+  { id: "discretion", note: "Trajet en toute discrétion", name: EN ? "Quiet ride" : "Trajet en toute discrétion",
+    desc: EN ? "No small talk: ideal for calls, work or rest." : "Sans conversation : idéal pour téléphoner, travailler ou se reposer.",
+    ic: S('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>') },
 ];
 
 const KEY = "services2";
 /** { id: précision } ; la précision est vide quand il n'y en a pas. */
 function picks() {
-  try { const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; }
+  try {
+    // on ignore les options retirées depuis, ou dont les choix ont changé
+    const v = JSON.parse(localStorage.getItem(KEY)); if (!v || typeof v !== "object") return {};
+    return Object.fromEntries(Object.entries(v).filter(([k, x]) => { const s = SERVICES.find((y) => y.id === k); return s && (!s.opts || s.opts.some((o) => o[0] === x)); }));
+  } catch { return {}; }
 }
 function savePicks(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* stockage indisponible */ } }
 const chosenServices = () => { const v = picks(); return SERVICES.filter((s) => s.id in v).map((s) => ({ ...s, detail: String(v[s.id] || "") })); };
@@ -333,7 +343,7 @@ function ribbons(cv, st) {
 const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lxSoft" filterUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="420"><feGaussianBlur stdDeviation="5"/></filter></svg>`;
 
 const TABS = [["clim", EN ? "Climate" : "Climat"], ["son", EN ? "Sound" : "Ambiance"], ["dispo", EN ? "On call" : "À disposition"], ["services", "Services"]];
-const LIST = ["commande", "boisson", "bagages", "accueil", "costume"];
+const LIST = ["bagages", "boisson", "vol", "serviette", "recharge", "discretion"];
 
 function openCabin(onDone) {
   if (document.querySelector(".lx-cab")) return;
@@ -380,7 +390,7 @@ function openCabin(onDone) {
     });
     const ask = panel.querySelector("[data-ask]");
     panel.querySelectorAll(".lx-svc").forEach((b) => b.onclick = () => { const s = by(b.parentNode.dataset.s); if (s.id in v) delete v[s.id]; else v[s.id] = s.opts?.[0][0] || (s.ask && ask.value.trim()) || ""; sync(); });
-    if (ask) ask.oninput = () => { v.commande = ask.value.trim(); ask.classList.remove("miss"); };
+    if (ask) ask.oninput = () => { v.vol = ask.value.trim(); ask.classList.remove("miss"); };
     sync();
     if (k === "son") ribbons(panel.querySelector("canvas"), st);
   };
@@ -402,8 +412,8 @@ function openCabin(onDone) {
   const close = closable(() => el.remove());
   $q("[data-x]").onclick = close;
   $q("[data-ok]").onclick = () => {
-    // une commande sans adresse est inutilisable pour le chauffeur
-    if ("commande" in v && !v.commande) { show("services"); const i = $q("[data-ask]"); i.classList.add("miss"); i.focus(); toast(EN ? "Tell us where to collect your order." : "Indiquez où récupérer votre commande.", true); return; }
+    // un suivi de vol sans numéro est inutilisable pour le chauffeur
+    if ("vol" in v && !v.vol) { show("services"); const i = $q("[data-ask]"); i.classList.add("miss"); i.focus(); toast(EN ? "Enter your flight number." : "Indiquez votre numéro de vol.", true); return; }
     savePicks(v); close(); onDone?.();
   };
   document.body.appendChild(el); show("clim"); showCar(MODELS[0].key); fog($q(".fog"), st); $q("[data-x]").focus({ preventScroll: true });
@@ -419,7 +429,7 @@ function openStandards() {
   const m = document.createElement("div"); m.className = "modal";
   m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
   m.innerHTML = `<div><h2 style="margin:0 0 4px;font-size:22px">${EN ? "Dress and service" : "Tenue et service"}</h2>
-    <p class="muted" style="margin:0 0 6px">${EN ? "What clients can request. Their choices appear in the booking note. Collect the supplement shown there, on top of the fare." : "Ce que le client peut demander. Ses choix s'affichent dans la note de la course. Encaissez le supplément indiqué, en plus de la course."}</p>
+    <p class="muted" style="margin:0 0 6px">${EN ? "Dark suit, white shirt and tie on every ride. Below, what clients can request. Their choices appear in the booking note. Collect the supplement shown there, on top of the fare." : "Costume sombre, chemise blanche et cravate à chaque course. Ci-dessous, ce que le client peut demander. Ses choix s'affichent dans la note de la course. Encaissez le supplément indiqué, en plus de la course."}</p>
     ${SERVICES.map((s) => `<div class="lx-svc">${s.ic}<span class="grow"><strong>${s.name}</strong><small>${s.desc}</small>${s.opts?.some((o) => o[2]) ? `<b class="lx-price">${s.opts.map((o) => `${optLabel(s, o[0])} ${o[2] ? "+" + eur(o[2]) : "0 €"}`).join(" · ")}</b>` : priceTag(s.price)}</span></div>`).join("")}
     <button class="btn secondary" data-ok>${t("close")}</button></div>`;
   const close = closable(() => m.remove());
