@@ -13,7 +13,7 @@ css.textContent = `
 body.lx-open header.top { background: transparent !important; transition: background .3s; } body.lx-open.lx-down header.top { background: linear-gradient(var(--bg) 70%, transparent) !important; }
 .pushbar { top: auto !important; bottom: calc(82px + env(safe-area-inset-bottom)); background: rgba(24, 24, 28, .97) !important; border-color: rgba(255, 255, 255, .14) !important; } .pushbar .on { background: #f5f5f7 !important; color: #0a0a0b !important; }
 body.lx-open header.top img { box-shadow: none !important; }
-.lx-open-hero { position: relative; height: clamp(330px, 48svh, 430px); margin: calc(-86px - env(safe-area-inset-top)) calc(50% - 50vw) 0; padding: calc(86px + env(safe-area-inset-top)) 0 0; overflow: hidden; background: #040405; display: flex; flex-direction: column; }
+.lx-open-hero { position: relative; height: clamp(330px, 48svh, 430px); margin: calc(-86px - env(safe-area-inset-top)) calc(50% - 50vw) 0; padding: calc(86px + env(safe-area-inset-top)) 0 0; overflow: hidden; background: #040405 url(nuages.webp) center top / cover no-repeat; display: flex; flex-direction: column; }
 .lx-open-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 46%; background: linear-gradient(transparent, var(--bg) 92%); pointer-events: none; }
 .lx-open-hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lx-open-hero .car { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
