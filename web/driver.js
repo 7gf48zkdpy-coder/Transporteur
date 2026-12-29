@@ -689,21 +689,26 @@ function docSheet(k, cur) {
   });
 }
 
+// Règle de la maison : seuls les véhicules noirs sont acceptés.
+const isBlack = (c) => /\b(noir|noire|black)\b/i.test(c || "");
+const blackMsg = lang === "en" ? "Only black vehicles are accepted on Transporteur." : "Seuls les véhicules noirs sont acceptés sur Transporteur.";
 async function vehicleView() {
   const v = vehicle || {};
   app.innerHTML = `<div class="back"><button id="bk">${icon("back")}</button><span class="grow">${w("myVehicle")}</span></div>
     <form class="card" id="vehForm">
       <label>${t("vehicleType")}</label><div class="seg" id="vtSeg">${VEHICLES.map((k) => `<button type="button" data-k="${k}" class="${(v.vehicle_type || "BERLINE") === k ? "on" : ""}">${t("v_" + k)}</button>`).join("")}</div>
       <div class="row"><div><label>${t("make")}</label><input name="make" required value="${esc(v.make)}"></div><div><label>${t("model")}</label><input name="model" required value="${esc(v.model)}"></div></div>
-      <div class="row"><div><label>${t("color")}</label><input name="color" value="${esc(v.color)}"></div><div><label>${t("year")}</label><input name="year" type="number" min="2000" max="2030" value="${esc(v.year)}"></div></div>
+      <div class="row"><div><label>${t("color")}</label><select name="color" id="vehColor" required><option value="">${lang === "en" ? "Choose" : "Choisir"}</option><option value="Noir" ${isBlack(v.color) ? "selected" : ""}>${lang === "en" ? "Black" : "Noir"}</option><option value="autre" ${v.color && !isBlack(v.color) ? "selected" : ""}>${lang === "en" ? "Other colour" : "Autre couleur"}</option></select></div><div><label>${t("year")}</label><input name="year" type="number" min="2000" max="2030" value="${esc(v.year)}"></div></div>
       <div class="row"><div><label>${t("plate")}</label><input name="registration_number" required placeholder="AB-123-CD" value="${esc(v.registration_number)}"></div>
         <div><label>${t("capacity")}</label><input name="passenger_capacity" type="number" min="1" max="8" required value="${esc(v.passenger_capacity || 4)}"></div></div>
+      <p class="muted" id="blackOnly" style="margin:12px 0 0">${blackMsg}</p>
       <button class="btn" type="submit">${t("save")}</button></form>`;
   let vt = v.vehicle_type || "BERLINE";
   $("#vtSeg").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; vt = b.dataset.k; $("#vtSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); };
   $("#bk").onclick = () => go("profile");
   $("#vehForm").onsubmit = (e) => { e.preventDefault(); busy(e.submitter, async () => {
     const f = Object.fromEntries(new FormData(e.target));
+    if (!isBlack(f.color)) { $("#vehColor").focus(); throw new Error(blackMsg); }
     const row = { driver_user_id: me.id, vehicle_type: vt, make: f.make.trim(), model: f.model.trim(), color: f.color.trim() || null,
       year: f.year ? +f.year : null, registration_number: f.registration_number.trim().toUpperCase(), passenger_capacity: +f.passenger_capacity };
     const r = v.id ? await sb.from("vehicles").update(row).eq("id", v.id) : await sb.from("vehicles").insert(row);

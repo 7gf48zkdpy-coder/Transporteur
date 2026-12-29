@@ -321,6 +321,7 @@ async function driverSheet(id) {
       <div class="kv"><span>${t("phone")}</span><span>${p.phone ? `<a href="tel:${esc(p.phone)}">${esc(p.phone)}</a>` : "—"}</span></div>
       <div class="kv"><span>SIRET</span><span>${esc(d.siret || "—")}</span></div>
       <div class="kv"><span>${t("vehicle")}</span><span>${v ? `${esc(t("v_" + v.vehicle_type))} · ${esc([v.make, v.model, v.color].filter(Boolean).join(" "))} · ${esc(v.registration_number)}` : "—"}</span></div>
+      ${v && !/\b(noir|noire|black)\b/i.test(v.color || "") ? `<div class="kv"><span style="color:var(--warn)">Couleur à vérifier</span><span>Véhicules noirs uniquement</span></div>` : ""}
       <div class="kv"><span>${t("cardPayouts")}</span><span>${d.stripe_payouts_enabled ? "Activés" : "—"}</span></div>
       <div class="kv"><span>Documents approuvés</span><span>${okDocs}/8</span></div>
       ${d.partner_status !== "VALIDATED" ? `<button class="btn" data-ps="VALIDATED">${icon("check")} ${t("validate")}</button>` : `<button class="btn danger" data-ps="SUSPENDED">${t("suspend")}</button>`}
