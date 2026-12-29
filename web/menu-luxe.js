@@ -12,33 +12,33 @@ const S = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</sv
 // PRIX : ils se changent ici, en euros (price, ou 3e valeur de opts). Sans prix, l'option est offerte.
 // Le supplément est réglé au chauffeur en plus de la course : il n'entre pas dans le prix calculé par la base.
 const SERVICES = [
-  { id: "clim", tab: EN ? "Climate" : "Climat", note: "Climatisation", name: EN ? "Climate control" : "Climatisation",
+  { id: "clim", note: "Climatisation", name: EN ? "Climate control" : "Climatisation",
     desc: EN ? "The car is at your temperature before you get in." : "Voiture à votre température avant votre montée.",
     climate: true,
     ic: S('<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>') },
-  { id: "son", tab: EN ? "Sound" : "Son", note: "Ambiance sonore", name: EN ? "Sound on board" : "Ambiance sonore",
+  { id: "son", note: "Ambiance sonore", name: EN ? "Sound on board" : "Ambiance sonore",
     desc: EN ? "Your mood, from the first minute." : "Votre atmosphère, dès la première minute.",
     opts: [["Silence", "Silence"], ["Jazz", "Jazz"], ["Classique", "Classical"], ["Lounge", "Lounge"]],
     ic: S('<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/>') },
-  { id: "dispo", tab: EN ? "On call" : "À disposition", note: "Mise à disposition", once: true, name: EN ? "Driver at your disposal" : "Mise à disposition",
+  { id: "dispo", note: "Mise à disposition", once: true, name: EN ? "Driver at your disposal" : "Mise à disposition",
     desc: EN ? "Your driver stays with you between meetings." : "Le chauffeur reste avec vous entre vos rendez-vous.",
     opts: [["2 h", "2 h", 90], ["4 h", "4 h", 170], ["8 h", "8 h", 320]],
     ic: S('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 12.5h18M12 11v3"/>') },
-  { id: "commande", tab: EN ? "Order" : "Commande", note: "Récupérer une commande avant la prise en charge", once: true, price: 15, name: EN ? "Collect an order first" : "Récupération de commande",
+  { id: "commande", note: "Récupérer une commande avant la prise en charge", once: true, price: 15, name: EN ? "Collect an order first" : "Récupération de commande",
     desc: EN ? "Your driver collects your prepaid order, then picks you up." : "Le chauffeur récupère votre commande déjà payée, puis passe vous prendre.",
     ask: EN ? "Shop, address, order name or number" : "Boutique, adresse, nom ou n° de commande",
     ic: S('<path d="M5 8h14l1 13H4zM8.5 11V7a3.5 3.5 0 0 1 7 0v4"/>') },
-  { id: "boisson", tab: EN ? "Drinks" : "Boissons", note: "Boisson", name: EN ? "Drinks on board" : "Boissons à bord",
+  { id: "boisson", note: "Boisson", name: EN ? "Drinks on board" : "Boissons à bord",
     desc: EN ? "Chilled and ready when you get in." : "Fraîches, prêtes à votre arrivée.",
     opts: [["Eau plate", "Still water"], ["Eau gazeuse", "Sparkling water"], ["Jus de fruits", "Fruit juice", 4]],
     ic: S('<path d="M6 4h12l-1.5 17h-9zM6.6 10h10.8"/>') },
-  { id: "bagages", tab: EN ? "Luggage" : "Bagages", note: "Service bagages", name: EN ? "Luggage service" : "Service bagages",
+  { id: "bagages", note: "Service bagages", name: EN ? "Luggage service" : "Service bagages",
     desc: EN ? "Suitcases loaded, then carried to your door or room." : "Valises chargées, puis montées jusqu'à votre porte ou votre chambre.",
     ic: S('<rect x="5" y="8" width="14" height="12" rx="2"/><path d="M9 8V4h6v4M9 12v4M15 12v4M8 20v1.5M16 20v1.5"/>') },
-  { id: "accueil", tab: EN ? "Welcome" : "Accueil", price: 10, note: "Accueil à la réception de l'hôtel ou aux arrivées, avec pancarte", name: EN ? "Hotel or airport welcome" : "Accueil hôtel ou aéroport",
+  { id: "accueil", price: 10, note: "Accueil à la réception de l'hôtel ou aux arrivées, avec pancarte", name: EN ? "Hotel or airport welcome" : "Accueil hôtel ou aéroport",
     desc: EN ? "At reception or arrivals, with your name on a sign." : "À la réception ou aux arrivées, avec une pancarte à votre nom.",
     ic: S('<path d="M4 18h16M5.5 18a6.5 6.5 0 0 1 13 0M12 11.5V8.5M10 8.5h4M3 21h18"/>') },
-  { id: "costume", tab: EN ? "Suit" : "Costume", note: "Chauffeur en costume", name: EN ? "Driver in a suit" : "Chauffeur en costume",
+  { id: "costume", note: "Chauffeur en costume", name: EN ? "Driver in a suit" : "Chauffeur en costume",
     desc: EN ? "Dark suit, white shirt and tie." : "Costume sombre, chemise blanche et cravate.",
     ic: S('<path d="M8 3 4 6v15h16V6l-4-3M8 3l4 9 4-9M8 3h8M12 12v9M10.8 5h2.4l-.5 2.5h-1.4z"/>') },
 ];
@@ -120,44 +120,34 @@ button.lx-svc { cursor: pointer; }
 .lx-svc .tick svg.i { width: 15px; height: 15px; stroke-width: 3; opacity: 0; }
 .lx-svc[aria-checked="true"] .tick { background: #f5f5f7; border-color: #f5f5f7; color: var(--ink); }
 .lx-svc[aria-checked="true"] .tick svg.i { opacity: 1; }
-.lx-opts { display: flex; flex-wrap: wrap; gap: 8px; }
-.lx-opts button { min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line2); background: transparent; color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
-.lx-opts button[aria-pressed="true"] { background: #f5f5f7; border-color: #f5f5f7; color: var(--ink); font-weight: 600; }
 .lx-extra { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 14px; font-size: 14px; }
 .lx-extra div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; color: var(--muted); } .lx-extra .tot { margin-top: 5px; padding-top: 9px; border-top: 1px solid var(--line); color: var(--text); font-size: 17px; font-weight: 700; }
 .lx-price { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--text); } .lx-price.free { color: var(--ok); }
-.lx-cab { position: fixed; inset: 0; z-index: 1600; display: flex; flex-direction: column; align-items: center; overflow: hidden auto; background: var(--bg); color: var(--text); padding: calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom)); animation: cfade .3s ease-out; }
-.lx-cab::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(85% 38% at 50% 27%, var(--t), transparent 75%); opacity: .3; }
+.lx-cab { position: fixed; inset: 0; z-index: 1600; display: flex; flex-direction: column; align-items: center; overflow: hidden auto; background: #040405; color: #f5f5f7; padding: calc(16px + env(safe-area-inset-top)) 22px calc(18px + env(safe-area-inset-bottom)); animation: cfade .5s ease-out; }
 .lx-cab > * { position: relative; width: 100%; max-width: 420px; flex: 0 0 auto; }
-.lx-cab header { display: flex; align-items: center; justify-content: space-between; } .lx-cab h2 { margin: 0; font-size: 22px; }
-.lx-cab .car { flex: 1 1 110px; min-height: 104px; overflow: visible; }
-.lx-cab .car .opt { opacity: 0; transition: opacity .4s, transform .5s cubic-bezier(.2, .8, .2, 1); transform: translateX(-16px); } .lx-cab .car .opt.on { opacity: 1; transform: none; }
-.lx-cab .car .wave path { fill: none; stroke: var(--t); stroke-width: 1.6; stroke-linecap: round; animation: lxpulse 1.8s ease-out infinite; } .lx-cab .car .wave path:nth-child(2) { animation-delay: .25s; } .lx-cab .car .wave path:nth-child(3) { animation-delay: .5s; }
-@keyframes lxpulse { 0%, 100% { opacity: .1; } 40% { opacity: .95; } }
-.lx-panel { height: 318px; display: flex; flex-direction: column; } .lx-panel > .in { flex: 1; display: flex; flex-direction: column; min-height: 0; animation: lxin .35s cubic-bezier(.2, .8, .2, 1); } @keyframes lxin { from { opacity: 0; transform: translateY(10px); } }
-.lx-panel .lx-svc { border: 0; padding: 4px 0 8px; } .lx-panel .lx-price { display: inline; margin: 0 0 0 8px; }
-.lx-vis { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; } .lx-vis svg.v { width: 100%; height: 100%; max-height: 190px; }
-.lx-vis svg.v [data-line] { fill: none; stroke: var(--t); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.lx-panel .lx-opts { justify-content: center; padding: 8px 0 4px; }
-.lx-eq { display: flex; align-items: center; gap: 4px; height: 120px; } .lx-eq i { width: 4px; border-radius: 3px; background: var(--t); height: calc(var(--h) * 1%); animation: lxeq var(--s) ease-in-out infinite alternate; animation-delay: var(--d); transition: height .5s; } @keyframes lxeq { from { transform: scaleY(.25); } } .lx-eq.off i { animation: none; }
-.lx-scan { animation: lxscan 3s ease-in-out infinite alternate; } @keyframes lxscan { to { transform: translateY(92px); } }
-.lx-bub circle { animation: lxbub 2.4s linear infinite; } @keyframes lxbub { to { transform: translateY(-80px); opacity: 0; } }
-.lx-suit { position: relative; width: 100%; height: 100%; } .lx-suit .lx-man { width: 100%; height: 100%; -webkit-mask-image: radial-gradient(70% 90% at 50% 40%, #000 45%, transparent); mask-image: radial-gradient(70% 90% at 50% 40%, #000 45%, transparent); }
-.lx-rail { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 10px 0 12px; max-width: 420px; } .lx-rail::-webkit-scrollbar { display: none; }
-.lx-rail button { position: relative; flex: 0 0 86px; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); color: var(--muted); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
-.lx-rail button[aria-selected="true"] { border-color: var(--t); color: var(--text); background: color-mix(in srgb, var(--t) 13%, transparent); }
-.lx-rail button.has::after { content: ""; position: absolute; top: 7px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--t); box-shadow: 0 0 8px var(--t); }
-.lx-rail button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
-.lx-cab input.miss { border-color: var(--bad); }
-.lx-cab footer { display: flex; align-items: center; gap: 16px; } .lx-cab footer .btn { margin: 0; flex: 1; } .lx-sum { min-width: 92px; color: var(--muted); font-size: 13px; } .lx-sum strong { display: block; color: var(--text); font-size: 20px; line-height: 1.2; }
-.lx-cab .air path { fill: none; stroke: var(--t); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 16 34; animation: lxair 1.9s linear infinite; }
-.lx-cab .air path:nth-child(2n) { animation-duration: 2.6s; stroke-dasharray: 9 41; } .lx-cab .air path:nth-child(3n) { animation-duration: 3.2s; }
-@keyframes lxair { to { stroke-dashoffset: -100; } }
-.lx-cab .breath { animation: lxbreath 3.6s ease-in-out infinite; } @keyframes lxbreath { 50% { opacity: .55; } }
-.lx-dial { max-width: 250px !important; width: 100%; margin: 0 auto; touch-action: none; cursor: pointer; outline: none; border-radius: 50%; display: block; }
-.lx-dial:focus-visible { box-shadow: 0 0 0 2px var(--text); }
-.lx-dial .deg { fill: var(--text); font-size: 66px; font-weight: 200; letter-spacing: -.04em; } .lx-dial .feel { fill: var(--muted); font-size: 15px; }
-.lx-step { display: flex; justify-content: center; gap: 0; justify-content: space-between !important; position: absolute; left: 0; right: 0; bottom: 6px; pointer-events: none; } .lx-step button { width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--line2); background: var(--card); color: var(--text); font-family: inherit; font-size: 28px; font-weight: 300; line-height: 1; cursor: pointer; pointer-events: auto; }
+.lx-cab > canvas.fog { position: absolute; inset: 0; max-width: none; height: 100%; pointer-events: none; }
+.lx-cab header { display: flex; align-items: center; justify-content: space-between; } .lx-cab h2 { margin: 0; font-size: 20px; font-weight: 500; }
+.lx-cab .iconbtn { background: rgba(255, 255, 255, .06); border-color: transparent; }
+.lx-cab .car { flex: 1 1 130px; min-height: 120px; overflow: visible; }
+.lx-cab .car .led { animation: lxled 1.7s .25s both; } .lx-cab .car .rim { animation: lxrim 1.8s .6s ease-out both; }
+@keyframes lxled { 0% { opacity: 0; } 12% { opacity: .9; } 20%, 34% { opacity: .15; } 100% { opacity: 1; } } @keyframes lxrim { from { opacity: 0; } }
+.lx-panel { height: 304px; } .lx-panel > .in { height: 100%; display: flex; flex-direction: column; align-items: center; animation: lxrim .5s ease-out; }
+.lx-stage { flex: 1; min-height: 0; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; } .lx-stage canvas { width: 100%; height: 170px; }
+.lx-line { margin: 0 0 12px; color: #a2a2ab; font-size: 14px; text-align: center; }
+.lx-choice { display: flex; width: 100%; } .lx-choice button { flex: 1; min-height: 48px; padding: 4px 2px; background: none; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .14); color: #92929a; font: inherit; font-size: 15px; cursor: pointer; transition: color .3s; position: relative; }
+.lx-choice button::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: #fff; box-shadow: 0 0 12px 1px var(--t); transform: scaleX(0); transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+.lx-choice button[aria-pressed="true"] { color: #fff; } .lx-choice button[aria-pressed="true"]::after { transform: none; } .lx-choice small { display: block; font-size: 12px; opacity: .8; }
+.lx-dial { width: 100%; max-width: 262px; touch-action: none; cursor: pointer; outline: none; display: block; } .lx-dial:focus-visible .feel { fill: #fff; text-decoration: underline; }
+.lx-dial .deg, .lx-hours { fill: #fff; font-weight: 200; letter-spacing: -.045em; } .lx-dial .deg { font-size: 84px; } .lx-dial .feel { fill: #a2a2ab; font-size: 16px; }
+.lx-step { position: absolute; inset: auto 0 0; display: flex; justify-content: space-between; pointer-events: none; } .lx-step button { width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .07); color: #fff; font-family: inherit; font-size: 25px; font-weight: 300; line-height: 1; cursor: pointer; pointer-events: auto; }
+.lx-ring .arc { transition: stroke-dashoffset .9s cubic-bezier(.2, .8, .2, 1), opacity .4s; }
+.lx-list { width: 100%; height: 100%; overflow-y: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); padding-bottom: 28px; } .lx-list::-webkit-scrollbar { display: none; }
+.lx-list .it { border-bottom: 1px solid rgba(255, 255, 255, .09); } .lx-list .lx-svc { border: 0; padding: 13px 0; } .lx-list .lx-svc strong { font-weight: 500; } .lx-list .lx-price { margin: 0; font-weight: 400; color: #a2a2ab; white-space: nowrap; }
+.lx-list .more { display: none; padding: 0 0 14px; } .lx-list .it.on .more { display: block; } .lx-list input { background: rgba(255, 255, 255, .06); border-color: transparent; } .lx-cab input.miss { border-color: var(--bad); }
+.lx-tabs { display: flex; justify-content: space-between; padding: 14px 0 16px; } .lx-tabs button { position: relative; min-height: 44px; padding: 0 4px; background: none; border: 0; color: #85858e; font: inherit; font-size: 15px; cursor: pointer; transition: color .3s; } .lx-tabs button[aria-selected="true"] { color: #fff; font-weight: 600; }
+.lx-tabs button.has::after { content: ""; position: absolute; top: 4px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #fff; box-shadow: 0 0 9px 2px var(--t); }
+.lx-cab button:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+.lx-cab footer { display: flex; align-items: center; gap: 16px; } .lx-cab footer .btn { margin: 0; flex: 1; } .lx-sum { min-width: 92px; color: #a2a2ab; font-size: 13px; } .lx-sum strong { display: block; color: #fff; font-size: 20px; font-weight: 500; line-height: 1.2; }
 .lx-pick { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .lx-pick .grow { flex: 1; min-width: 0; } .lx-pick small { display: block; color: var(--muted); font-size: 13px; line-height: 1.35; }
 .lx-pick .chev { color: var(--muted); display: flex; }`;
@@ -219,34 +209,32 @@ function climateDial(box, start, onChange) {
   let d = start;
   const A0 = 135, SPAN = 270, N = 61; // cadran ouvert vers le bas
   const pt = (a, rad) => [150 + rad * Math.cos(a * Math.PI / 180), 150 + rad * Math.sin(a * Math.PI / 180)];
-  box.innerHTML = `<svg class="lx-dial" viewBox="0 0 300 300" role="slider" tabindex="0" aria-valuemin="${T_MIN}" aria-valuemax="${T_MAX}" aria-label="${EN ? "Temperature" : "Température"}">
-      <circle cx="150" cy="150" r="98" fill="var(--t)" opacity=".07"/><g data-ticks></g><circle data-knob r="11" fill="#fff" stroke="var(--t)" stroke-width="5"/>
-      <text class="deg" x="150" y="166" text-anchor="middle" data-deg></text><text class="feel" x="150" y="195" text-anchor="middle" data-feel></text></svg>
+  box.innerHTML = `<svg class="lx-dial" viewBox="0 0 300 270" role="slider" tabindex="0" aria-valuemin="${T_MIN}" aria-valuemax="${T_MAX}" aria-label="${EN ? "Temperature" : "Température"}">
+      <g data-glow filter="url(#lxSoft)" opacity=".75"></g><g data-ticks></g><circle data-halo r="17" fill="var(--t)" opacity=".4" filter="url(#lxSoft)"/><circle data-knob r="8" fill="#fff"/>
+      <text class="deg" x="156" y="172" text-anchor="middle" data-deg></text><text class="feel" x="150" y="206" text-anchor="middle" data-feel></text></svg>
     <div class="lx-step"><button data-d="-0.5" aria-label="${EN ? "Cooler" : "Plus frais"}">−</button><button data-d="0.5" aria-label="${EN ? "Warmer" : "Plus chaud"}">+</button></div>`;
   const $q = (x) => box.querySelector(x), dial = $q(".lx-dial");
-  box.querySelector("[data-ticks]").innerHTML = Array.from({ length: N }, (_, k) => {
-    const a = A0 + SPAN * k / (N - 1), big = k % 6 === 0, [x1, y1] = pt(a, big ? 112 : 117), [x2, y2] = pt(a, 130);
-    return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke-width="${big ? 3 : 2}" stroke-linecap="round"/>`;
-  }).join("");
-  const ticks = [...box.querySelectorAll("[data-ticks] path")];
+  const seg = Array.from({ length: N - 1 }, (_, k) => { const [x1, y1] = pt(A0 + SPAN * k / (N - 1), 124), [x2, y2] = pt(A0 + SPAN * (k + 1.25) / (N - 1), 124); return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke-width="3"/>`; }).join("");
+  $q("[data-ticks]").innerHTML = seg; $q("[data-glow]").innerHTML = seg;
+  const ticks = [...box.querySelectorAll("[data-ticks] path")], glow = [...box.querySelectorAll("[data-glow] path")];
   const feel = () => d < 18.5 ? (EN ? "Icy fresh" : "Glacial") : d < 20.5 ? (EN ? "Fresh" : "Frais") : d < 22.5 ? (EN ? "Ideal" : "Idéal") : d < 24.5 ? (EN ? "Mild" : "Doux") : (EN ? "Warm cocoon" : "Cocon");
   const draw = () => {
-    const f = (d - T_MIN) / (T_MAX - T_MIN), [kx, ky] = pt(A0 + SPAN * f, 121);
-    ticks.forEach((p, k) => { const x = k / (N - 1); p.setAttribute("stroke", x <= f + .001 ? tempColor(T_MIN + x * (T_MAX - T_MIN)) : "#3a3a41"); });
-    $q("[data-knob]").setAttribute("cx", kx); $q("[data-knob]").setAttribute("cy", ky);
+    const f = (d - T_MIN) / (T_MAX - T_MIN), [kx, ky] = pt(A0 + SPAN * f, 124);
+    ticks.forEach((p, k) => { const x = k / (N - 1), on = x < f, c = tempColor(T_MIN + x * (T_MAX - T_MIN)); p.setAttribute("stroke", on ? c : "#2b2b31"); glow[k].setAttribute("stroke", on ? c : "none"); });
+    ["knob", "halo"].forEach((n) => { const c = $q(`[data-${n}]`); c.setAttribute("cx", kx); c.setAttribute("cy", ky); });
     $q("[data-deg]").textContent = degTxt(d) + "°"; $q("[data-feel]").textContent = feel();
     dial.setAttribute("aria-valuenow", d); dial.setAttribute("aria-valuetext", `${degTxt(d)} °C, ${feel()}`);
   };
   const set = (x) => { x = Math.min(T_MAX, Math.max(T_MIN, Math.round(x * 2) / 2)); if (x === d) return; d = x; navigator.vibrate?.(6); draw(); onChange(d); };
   const aim = (e) => {
-    const b = dial.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2;
+    const b = dial.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.width / 2;
     let a = (Math.atan2(y, x) * 180 / Math.PI - A0 + 720) % 360;
     if (a > SPAN) a = a > SPAN + 45 ? 0 : SPAN; // dans l'ouverture du bas : le bord le plus proche
     set(T_MIN + a / SPAN * (T_MAX - T_MIN));
   };
   let drag = false;
   dial.onpointerdown = (e) => {
-    const b = dial.getBoundingClientRect(), dist = Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) / b.width;
+    const b = dial.getBoundingClientRect(), dist = Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.width / 2) / b.width;
     if (dist < .27) return; drag = true; dial.setPointerCapture(e.pointerId); aim(e);
   };
   dial.onpointermove = (e) => { if (drag) aim(e); };
@@ -256,92 +244,167 @@ function climateDial(box, start, onChange) {
   draw();
 }
 
-// ------------------------------------------------------------------ « Ma voiture sur mesure » : un visuel animé par option
-const EQ = { Jazz: [62, .62], Classique: [88, 1.15], Lounge: [46, .95] };
-const VISUALS = {
-  son: (v) => { const [a, sp] = EQ[v] || [4, 1]; return `<div class="lx-eq ${EQ[v] ? "" : "off"}">${Array.from({ length: 33 }, (_, i) => `<i style="--h:${Math.max(3, Math.round(a * (.3 + .7 * Math.abs(Math.sin(i * 1.7) * Math.cos((i - 16) / 13)))))};--s:${(sp * (.7 + (i * 7 % 10) / 16)).toFixed(2)}s;--d:-${(i * 13 % 10) / 10}s"></i>`).join("")}</div>`; },
-  dispo: (v) => { const n = parseInt(v) || 0; return `<svg class="v" viewBox="0 0 200 200">${Array.from({ length: 8 }, (_, i) => {
-    const p = (deg) => { const a = (deg - 90) * Math.PI / 180; return `${(100 + 78 * Math.cos(a)).toFixed(1)} ${(100 + 78 * Math.sin(a)).toFixed(1)}`; };
-    return `<path fill="none" stroke-width="9" stroke-linecap="round" stroke="${i < n ? "var(--t)" : "#2a2a30"}" d="M${p(i * 45 + 8)}A78 78 0 0 1 ${p(i * 45 + 37)}"/>`; }).join("")}
-    <text x="100" y="${n ? 116 : 112}" text-anchor="middle" fill="var(--text)" font-size="${n ? 50 : 34}" font-weight="200">${n ? n + " h" : "–"}</text></svg>`; },
-  commande: () => `<svg class="v" viewBox="0 0 340 110"><path fill="none" stroke="#3a3a41" stroke-width="2" d="M50 48C110 6 130 90 170 48S250 6 290 48"/><path fill="none" stroke="var(--t)" stroke-width="2.4" stroke-dasharray="14 200" stroke-linecap="round" d="M50 48C110 6 130 90 170 48S250 6 290 48">${CALM ? "" : '<animate attributeName="stroke-dashoffset" from="0" to="-214" dur="2.6s" repeatCount="indefinite"/>'}</path>
-    ${[[50, EN ? "Your order" : "Commande"], [170, EN ? "You" : "Vous"], [290, EN ? "Destination" : "Destination"]].map(([x, l], i) => `<circle cx="${x}" cy="48" r="9" fill="var(--bg)" stroke="var(--t)" stroke-width="2.4"/>${i === 1 ? `<circle cx="${x}" cy="48" r="4" fill="var(--t)"/>` : ""}<text x="${x}" y="88" text-anchor="middle" fill="var(--text)" font-size="14">${l}</text>`).join("")}</svg>`,
-  boisson: (v) => { const c = v === "Jus de fruits" ? "#ffa03c" : "#bfe0ff"; return `<svg class="v" viewBox="0 0 200 170"><defs><clipPath id="lxG"><path d="M66 14h68l-9 138H75z"/></clipPath><linearGradient id="lxL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset="1" stop-color="${c}" stop-opacity=".2"/></linearGradient></defs>
-    <ellipse cx="100" cy="155" rx="52" ry="6" fill="${c}" opacity=".3"/><g clip-path="url(#lxG)">${v ? `<path fill="url(#lxL)" d="M50 50q25-7 50 0t50 0v110H50z">${CALM ? "" : '<animate attributeName="d" dur="3s" repeatCount="indefinite" values="M50 50q25-7 50 0t50 0v110H50z;M50 50q25 7 50 0t50 0v110H50z;M50 50q25-7 50 0t50 0v110H50z"/>'}</path>` : ""}
-    ${v === "Eau gazeuse" ? `<g class="lx-bub" fill="#fff">${[82, 90, 97, 104, 111, 118].map((x, i) => `<circle cx="${x}" cy="${138 - i % 3 * 6}" r="${1.6 + i % 2}" style="animation-delay:-${i * .4}s"/>`).join("")}</g>` : ""}</g>
-    <path fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" stroke-linejoin="round" d="M66 14l9 138h50l9-138"/><path stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round" d="M78 34l5 84"/></svg>`; },
-  bagages: () => `<svg class="v" viewBox="0 0 240 150"><ellipse cx="120" cy="138" rx="90" ry="7" fill="var(--t)" opacity=".25"/><g data-line><rect x="62" y="38" width="62" height="96" rx="9"/><path d="M80 38V16h26v22M78 54v64M93 54v64M108 54v64"/><rect x="134" y="66" width="46" height="68" rx="8"/><path d="M147 66V50h20v16M148 80v40M166 80v40"/></g><path class="lx-scan" stroke="var(--t)" stroke-width="2" opacity=".8" d="M48 40h144"/></svg>`,
-  accueil: (v, name) => `<svg class="v" viewBox="0 0 280 150"><ellipse cx="140" cy="142" rx="80" ry="5" fill="var(--t)" opacity=".25"/><path stroke="#6c6c75" stroke-width="5" stroke-linecap="round" d="M140 100v38"/><rect x="32" y="16" width="216" height="86" rx="10" fill="#0c0c0e" stroke="var(--t)" stroke-width="2"/><text x="140" y="${name ? 58 : 66}" text-anchor="middle" fill="#fff" font-size="${name.length > 16 ? 18 : 24}" font-weight="500">${esc(name || (EN ? "Your name" : "Votre nom"))}</text>${name ? `<text x="140" y="82" text-anchor="middle" fill="#8d8d95" font-size="13">Transporteur</text>` : ""}</svg>`,
-  costume: () => `<div class="lx-suit">${HERO}</div>`,
-};
+// ------------------------------------------------------------------ « Ma voiture sur mesure » : tout est dessiné avec de la lumière
 const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const MOOD = { Jazz: [.62, 1.5], Classique: [.95, .75], Lounge: [.42, .95], Silence: [.02, .4] }; // amplitude, vitesse
 
-function openCabin(name, onDone) {
+/** Voile lumineux en fond (WebGL). st = { c: [r, g, b], e: énergie }. S'arrête tout seul quand l'écran est fermé. */
+function fog(cv, st) {
+  const gl = cv.getContext("webgl", { antialias: false, alpha: false, powerPreference: "low-power" });
+  if (!gl) { cv.remove(); return; }
+  const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision highp float;uniform vec2 r;uniform float t,e,o;uniform vec3 c;
+    float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+    float f(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return v;}
+    void main(){float x=gl_FragCoord.x/r.x-.5,y=(gl_FragCoord.y/r.y-o)*r.y/r.x;
+      vec2 q=vec2(x*1.7,y*2.6);float w=f(q+vec2(t*.05,t*.02)),s=f(q*1.4+w*2.1+vec2(-t*.07,t*.03));
+      float silk=pow(smoothstep(.28,.85,s),1.6);
+      float m=exp(-(x*x*3.2+(y-.1)*(y-.1)*9.));
+      float g=exp(-abs(y+.245)*17.)*exp(-x*x*5.);
+      float low=exp(-max(-y-.2,0.)*3.4);
+      vec3 k=vec3(.016,.016,.019)+c*(m*(.10+silk*(.62+e*.35))+g*(.13+.16*w))*low;
+      k+=(h(gl_FragCoord.xy*.01+fract(t))-.5)*.014;gl_FragColor=vec4(pow(max(k,0.),vec3(.92)),1.);}`));
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { cv.remove(); return; }
+  gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = Object.fromEntries(["r", "t", "e", "o", "c"].map((k) => [k, gl.getUniformLocation(pr, k)]));
+  const now = [...st.c], t0 = performance.now(), car = cv.parentNode.querySelector(".car"); let e = st.e, last = 0;
+  const frame = (ms) => {
+    if (!cv.isConnected) { gl.getExtension("WEBGL_lose_context")?.loseContext(); return; }
+    requestAnimationFrame(frame);
+    if (ms - last < 32) return; last = ms; // 30 images/s : fluide sans vider la batterie
+    const W = Math.round(cv.clientWidth * .75), H = Math.round(cv.clientHeight * .75);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
+    const b = car.getBoundingClientRect(), k = CALM ? 1 : .07;
+    st.c.forEach((x, i) => { now[i] += (x - now[i]) * k; }); e += (st.e - e) * k;
+    gl.uniform2f(U.r, W, H); gl.uniform1f(U.t, CALM ? 8 : 8 + (ms - t0) / 1000); gl.uniform1f(U.e, e);
+    gl.uniform1f(U.o, 1 - (b.top + b.height / 2 - cv.getBoundingClientRect().top) / cv.clientHeight); gl.uniform3f(U.c, ...now);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  requestAnimationFrame(frame);
+}
+
+/** Rubans sonores : des ondes fines superposées. */
+function ribbons(cv, st) {
+  const g = cv.getContext("2d"); let a = 0, sp = 1, ph = 0, last = 0;
+  const frame = (ms) => {
+    if (!cv.isConnected) return; requestAnimationFrame(frame);
+    const dt = Math.min(50, ms - last) / 1000; last = ms;
+    const [A, V] = MOOD[st.mood], D = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, w = Math.round(W * D), h = Math.round(H * D);
+    a += (A - a) * (CALM ? 1 : .05); sp += (V - sp) * .05; ph += CALM ? 0 : dt * sp * 2.2;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); g.globalCompositeOperation = "lighter";
+    const col = st.c.map((x) => Math.round(x * 255));
+    for (let l = 0; l < 26; l++) {
+      const k = l / 25, core = l === 12, gr = g.createLinearGradient(0, 0, W, 0), al = core ? .95 : .06 + .3 * Math.pow(1 - Math.abs(k - .5) * 2, 2);
+      gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(.5, core ? `rgba(255,255,255,${al})` : `rgba(${col},${al.toFixed(3)})`); gr.addColorStop(1, `rgba(${col},0)`);
+      g.strokeStyle = gr; g.lineWidth = core ? 1.6 : 1; g.beginPath();
+      for (let x = 0; x <= W; x += 3) {
+        const u = x / W, y = Math.sin(u * 8 + ph + k * 2.2) * .6 + Math.sin(u * 14 - ph * 1.3 + k * 3) * .3 + Math.sin(u * 23 + ph * 1.9 + k) * .1;
+        const Y = H / 2 + y * Math.pow(Math.sin(Math.PI * u), 2.2) * a * H * .5 * (.45 + k * .75);
+        if (x) g.lineTo(x, Y); else g.moveTo(x, Y);
+      }
+      g.stroke();
+    }
+  };
+  requestAnimationFrame(frame);
+}
+
+/** Berline vue de face, dans l'ombre : on ne voit que ses reflets et ses phares (dessin original, sans marque). */
+const MIR = 'transform="matrix(-1 0 0 1 400 0)"';
+const both = (id) => `<use href="#${id}"/><use href="#${id}" ${MIR}/>`;
+const GLASS = "M200 48C232 48 254 51 266 59C278 69 290 85 297 97C270 103 235 105 200 105S130 103 103 97C110 85 122 69 134 59C146 51 168 48 200 48z";
+const CAR = `<svg class="car" viewBox="20 22 360 216" aria-hidden="true"><defs>
+    <filter id="lxSoft" filterUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="420"><feGaussianBlur stdDeviation="5"/></filter><filter id="lxWide" filterUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="420"><feGaussianBlur stdDeviation="15"/></filter><filter id="lxTiny" filterUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="420"><feGaussianBlur stdDeviation="1.8"/></filter>
+    <linearGradient id="lxRim" x1="200" y1="0" x2="352" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset=".85" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient>
+    <linearGradient id="lxPaint" x1="0" y1="38" x2="0" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0b0b0d"/><stop offset=".45" stop-color="#101013"/><stop offset=".62" stop-color="#08080a"/><stop offset="1" stop-color="#030303"/></linearGradient>
+    <linearGradient id="lxCabin" x1="0" y1="48" x2="0" y2="105" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--t)" stop-opacity=".03"/><stop offset="1" stop-color="var(--t)" stop-opacity=".42"/></linearGradient>
+    <linearGradient id="lxHood" x1="0" y1="100" x2="0" y2="138" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="lxSide" x1="262" y1="0" x2="348" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".13"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="lxShade" x1="0" y1="168" x2="0" y2="201" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#030303" stop-opacity="0"/><stop offset="1" stop-color="#030303"/></linearGradient>
+    <linearGradient id="lxFade" x1="0" y1="200" x2="0" y2="240" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <path id="lxRoof" fill="none" stroke="url(#lxRim)" d="M199 38C236 38 262 42 276 53C290 66 301 84 309 98C328 102 341 110 346 124C351 140 352 160 349 178"/>
+    <g id="lxHalf"><path fill="url(#lxSide)" filter="url(#lxTiny)" d="M300 101C326 105 341 112 345 126C330 124 300 128 276 135C276 122 270 112 262 106z"/>
+      <path fill="#070708" stroke="#fff" stroke-opacity=".2" stroke-width=".7" d="M307 93C315 86 331 85 338 90C341 96 338 101 330 102L311 100z"/>
+      <path fill="none" stroke="#fff" stroke-opacity=".2" stroke-width=".8" d="M252 107C265 116 272 126 275 136"/>
+      <path fill="#020202" d="M286 160L334 152L331 170L292 177z"/><path fill="none" stroke="#fff" stroke-opacity=".16" stroke-width=".8" d="M200 185H292C322 184 338 177 347 165M286 160L334 152"/></g>
+    <g id="lxLed" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M272 141L329 130Q340 128 341 137L339 146"/><path stroke-width="1" opacity=".7" d="M282 149L325 142"/></g></defs>
+  <path fill="url(#lxPaint)" d="M200 38C236 38 262 42 276 53C290 66 301 84 309 98C328 102 341 110 346 124C351 140 352 160 349 178L346 200H316L312 190H88L84 200H54L51 178C48 160 49 140 54 124C59 110 72 102 91 98C99 84 110 66 124 53C138 42 164 38 200 38z"/>
+  <path fill="#040405" d="${GLASS}"/><path fill="url(#lxCabin)" d="${GLASS}"/>
+  <path fill="#030304" opacity=".6" filter="url(#lxTiny)" d="M128 104C130 88 137 84 143 83C143 75 147 72 152 72S161 75 161 83C167 84 174 88 176 104zM224 104C226 88 233 84 239 83C239 75 243 72 248 72S257 75 257 83C263 84 270 88 272 104z"/>
+  <path fill="#fff" opacity=".07" filter="url(#lxTiny)" d="M206 49C232 49 252 52 264 60L236 104H214z"/>
+  <path fill="url(#lxHood)" d="M103 99C140 107 260 107 297 99C285 112 277 125 275 138H125C123 125 115 112 103 99z"/>
+  <path fill="#020202" d="M150 142H250L258 150L250 176H150L142 150z"/><path stroke="#fff" stroke-opacity=".14" stroke-width=".8" d="${Array.from({ length: 17 }, (_, k) => `M${152 + k * 6} 146V172`).join("")}"/><path fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".9" d="M142 150L150 142H250L258 150"/>
+  ${both("lxHalf")}
+  <g class="rim"><g stroke-width="7" opacity=".4" filter="url(#lxSoft)">${both("lxRoof")}</g><g stroke-width="1.2">${both("lxRoof")}</g></g>
+  <g class="led"><g filter="url(#lxWide)" opacity=".42"><path fill="#fff" d="M270 132L342 122V152L272 158zM130 132L58 122V152L128 158z"/></g><g filter="url(#lxSoft)">${both("lxLed")}</g>${both("lxLed")}
+    <path fill="url(#lxShade)" d="M50 168L51 178L54 200H84L88 190H312L316 200H346L349 178L350 168z"/><path filter="url(#lxSoft)" fill="url(#lxFade)" d="M282 203H336L344 240H272zM118 203H64L56 240H128z"/></g></svg>`;
+
+const TABS = [["clim", EN ? "Climate" : "Climat"], ["son", EN ? "Sound" : "Ambiance"], ["dispo", EN ? "On call" : "À disposition"], ["services", "Services"]];
+const LIST = ["commande", "boisson", "bagages", "accueil", "costume"];
+
+function openCabin(onDone) {
   if (document.querySelector(".lx-cab")) return;
-  const v = picks(); let cur = SERVICES[0];
+  const v = picks(), by = (id) => SERVICES.find((s) => s.id === id); let tab;
+  const st = { c: [1, 1, 1], e: 0, mood: "Silence" };
   const el = document.createElement("div"); el.className = "lx-cab";
   el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", EN ? "My tailored car" : "Ma voiture sur mesure");
-  const glass = "M116 69C140 47 166 38 205 38c43 0 68 11 94 32l-6 5H122z";
-  el.innerHTML = `<header><h2>${EN ? "My tailored car" : "Ma voiture sur mesure"}</h2><button class="iconbtn" data-x aria-label="${t("close")}">${icon("x")}</button></header>
-    <svg class="car" viewBox="-34 0 434 152" aria-hidden="true">
-      <defs><clipPath id="lxGl"><path d="${glass}"/></clipPath><filter id="lxBl" x="-50%" y="-80%" width="200%" height="260%"><feGaussianBlur stdDeviation="9"/></filter>
-        <linearGradient id="lxBody" x1="0" y1="30" x2="0" y2="125" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#34343a"/><stop offset=".5" stop-color="#17171a"/><stop offset="1" stop-color="#08080a"/></linearGradient></defs>
-      <ellipse class="breath" cx="200" cy="133" rx="178" ry="9" fill="var(--t)" opacity=".75" filter="url(#lxBl)"/>
-      <path class="breath" d="${glass}" fill="var(--t)" filter="url(#lxBl)" opacity=".9"/>
-      <path fill="url(#lxBody)" stroke="var(--t)" stroke-width="1.4" stroke-linejoin="round" d="M14 108c-1-13 6-21 24-26 22-6 48-8 68-12 28-26 58-39 99-39 46 0 77 13 105 37 28 2 54 6 66 14 8 6 11 15 10 27l-6 9H346a29 29 0 0 0-58 0H124a29 29 0 0 0-58 0H22z"/>
-      <path d="${glass}" fill="#0a0a0c"/><path d="${glass}" fill="var(--t)" opacity=".3"/>
-      <g clip-path="url(#lxGl)"><path fill="#050506" opacity=".8" d="M158 80V59q0-7 7-7h5q7 0 7 7v21zM236 80V59q0-7 7-7h5q7 0 7 7v21z"/>
-        <g class="air">${[46, 51, 56, 61, 66, 71].map((y, k) => `<path d="M112 ${y + 6}q28-${10 + k} 56-3t58-2 80 4"/>`).join("")}</g></g>
-      <path fill="none" stroke="#0a0a0c" stroke-width="4" d="M206 37v40"/><path fill="none" stroke="#fff" stroke-opacity=".2" d="M206 78v44M116 78l-4 28M296 78l6 20M48 92c90-8 220-9 318-2"/>
-      <path stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round" d="M182 87h13M274 87h13"/>
-      <path fill="#fff" d="M366 84c8 3 13 7 15 13l-17-4z"/><path fill="#ff4d4d" d="M22 92l18-6 2 5-22 7z"/>
-      ${[95, 317].map((x) => `<circle cx="${x}" cy="118" r="23" fill="#060607" stroke="#4a4a52" stroke-width="2"/><circle cx="${x}" cy="118" r="15" fill="none" stroke="#a9a9b2" stroke-width="1.4"/>${[0, 36, 72, 108, 144].map((a) => `<path d="M${x - 14} 118h28" stroke="#85858e" stroke-width="1.6" transform="rotate(${a} ${x} 118)"/>`).join("")}<circle cx="${x}" cy="118" r="3.5" fill="#d8d8de"/>`).join("")}
-      <g class="wave opt" data-c="son"><path d="M192 27q13-9 26 0"/><path d="M182 18q23-15 46 0"/><path d="M172 9q33-20 66 0"/></g>
-      <g class="opt" data-c="bagages" fill="#17171a" stroke="var(--t)" stroke-width="1.5"><path d="M-22 104v-8h9v8M-6 112v-6h7v6" fill="none"/><rect x="-28" y="104" width="21" height="36" rx="4"/><rect x="-10" y="112" width="16" height="28" rx="3"/><path d="M-22 110v24M-13 110v24M-2 117v18" stroke-opacity=".5"/></g>
-      <g class="opt" data-c="commande" fill="none" stroke="#fff" stroke-width="1.6"><path fill="#17171a" d="M240 62h15l2 16h-19z"/><path d="M243.5 62v-3a4 4 0 0 1 8 0v3"/></g>
-      <g class="opt" data-c="boisson" fill="none" stroke="#fff" stroke-width="1.6"><path fill="var(--t)" fill-opacity=".5" d="M217 63h9l-1.5 14h-6z"/></g>
-    </svg>
-    <div class="lx-panel"></div>
-    <div class="lx-rail" role="tablist">${SERVICES.map((s) => `<button type="button" role="tab" data-s="${s.id}">${s.ic}${s.tab}</button>`).join("")}</div>
+  el.innerHTML = `<canvas class="fog"></canvas><header><h2>${EN ? "My tailored car" : "Ma voiture sur mesure"}</h2><button class="iconbtn" data-x aria-label="${t("close")}">${icon("x")}</button></header>
+    ${CAR}<div class="lx-panel"></div>
+    <div class="lx-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}">${l}</button>`).join("")}</div>
     <footer><div class="lx-sum" aria-live="polite"></div><button class="btn" data-ok>${EN ? "Confirm" : "Valider"}</button></footer>`;
   const $q = (x) => el.querySelector(x), panel = $q(".lx-panel");
-  const first = (s) => s.climate ? "21 °C" : s.opts ? s.opts[0][0] : "";
-  // tout ce qui dépend des choix, sans redessiner le panneau (le cadran garde le doigt)
+  const choice = (s) => `<div class="lx-choice">${s.opts.map(([k]) => `<button type="button" data-for="${s.id}" data-o="${esc(k)}">${esc(optLabel(s, k))}${s.opts.some((o) => o[2]) ? `<small>${priceOf(s, k) ? "+" + eur(priceOf(s, k)) : EN ? "free" : "offert"}</small>` : ""}</button>`).join("")}</div>`;
+  // ce qui dépend des choix, sans redessiner le panneau (le cadran garde le doigt)
   const sync = () => {
-    el.style.setProperty("--t", tempColor(num(v.clim) || 21));
-    el.querySelectorAll("[data-c]").forEach((g) => g.classList.toggle("on", g.dataset.c in v && v[g.dataset.c] !== "Silence"));
-    el.querySelectorAll("[data-s]").forEach((b) => { const s = b.dataset.s; b.setAttribute("aria-selected", s === cur.id); b.classList.toggle("has", s in v); });
-    const n = totalOf(v), c = Object.keys(v).length, min = cur.opts ? Math.min(...cur.opts.map((o) => o[2] || 0)) : 0;
-    $q(".lx-sum").innerHTML = `${c} option${c > 1 ? "s" : ""}<strong>${n ? "+" + eur(n) : c ? (EN ? "Free" : "Offert") : "0 €"}</strong>`;
-    panel.querySelector(".lx-svc").setAttribute("aria-checked", cur.id in v);
-    panel.querySelector("[data-price]").innerHTML = !(cur.id in v) && min ? `<b class="lx-price">${EN ? "from" : "dès"} ${eur(min)}</b>` : priceTag(priceOf(cur, v[cur.id]));
-    panel.querySelectorAll("[data-o]").forEach((b) => b.setAttribute("aria-pressed", v[cur.id] === b.dataset.o));
+    const c = tempColor(num(v.clim) || 21); el.style.setProperty("--t", c);
+    st.c = c.match(/\d+/g).map((x) => x / 255); st.mood = MOOD[v.son] ? v.son : "Silence"; st.e = MOOD[st.mood][0];
+    el.querySelectorAll("[data-tab]").forEach((b) => { const k = b.dataset.tab; b.setAttribute("aria-selected", k === tab); b.classList.toggle("has", k === "services" ? LIST.some((x) => x in v) : k in v); });
+    panel.querySelectorAll("[data-o]").forEach((b) => b.setAttribute("aria-pressed", v[b.dataset.for] === b.dataset.o));
+    panel.querySelectorAll("[data-s]").forEach((d) => { const on = d.dataset.s in v; d.classList.toggle("on", on); d.querySelector(".lx-svc").setAttribute("aria-checked", on); });
+    const h = parseInt(v.dispo) || 0;
+    panel.querySelectorAll(".arc").forEach((a) => { a.style.strokeDashoffset = 100 - h / 8 * 100; a.style.opacity = h ? 1 : 0; });
+    const hours = panel.querySelector(".lx-hours"); if (hours) hours.textContent = `${h} h`;
+    const n = totalOf(v), k = Object.keys(v).length;
+    $q(".lx-sum").innerHTML = `${k} option${k > 1 ? "s" : ""}<strong>${n ? "+" + eur(n) : k ? (EN ? "Free" : "Offert") : "0 €"}</strong>`;
   };
-  const visual = () => { const b = panel.querySelector(".lx-vis"); if (!cur.climate) b.innerHTML = VISUALS[cur.id](v[cur.id], name || ""); };
-  const show = (s) => {
-    cur = s;
-    panel.innerHTML = `<div class="in"><button type="button" class="lx-svc" role="checkbox"><span class="grow"><strong>${s.name}<span data-price></span></strong><small>${s.desc}</small></span><span class="tick">${icon("check")}</span></button>
-      <div class="lx-vis"></div>
-      ${s.opts ? `<div class="lx-opts">${s.opts.map(([k]) => `<button type="button" data-o="${esc(k)}">${esc(optLabel(s, k))}${priceOf(s, k) ? " · +" + eur(priceOf(s, k)) : ""}</button>`).join("")}</div>` : ""}
-      ${s.ask ? `<input data-ask maxlength="120" autocomplete="off" placeholder="${esc(s.ask)}" aria-label="${esc(s.ask)}" value="${esc(v[s.id] || "")}">` : ""}</div>`;
+  const row = (s) => {
+    const min = s.opts ? Math.min(...s.opts.map((o) => o[2] || 0)) : s.price || 0;
+    return `<div class="it" data-s="${s.id}"><button type="button" class="lx-svc" role="checkbox"><span class="grow"><strong>${s.name}</strong><small>${s.desc}</small></span><b class="lx-price">${min ? "+" + eur(min) : EN ? "Free" : "Offert"}</b><span class="tick">${icon("check")}</span></button>
+      ${s.opts ? `<div class="more">${choice(s)}</div>` : s.ask ? `<div class="more"><input data-ask maxlength="120" autocomplete="off" placeholder="${esc(s.ask)}" aria-label="${esc(s.ask)}" value="${esc(v[s.id] || "")}"></div>` : ""}</div>`;
+  };
+  const RING = `<svg class="lx-ring" viewBox="0 0 200 200" width="190" height="190"><circle cx="100" cy="100" r="88" fill="none" stroke="#2b2b31" stroke-width="2"/>${['filter="url(#lxSoft)" stroke="var(--t)"', 'stroke="#fff"'].map((x) => `<circle class="arc" cx="100" cy="100" r="88" pathLength="100" fill="none" stroke-width="2.4" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 100 100)" ${x}/>`).join("")}<text class="lx-hours" x="100" y="120" text-anchor="middle" font-size="58"></text></svg>`;
+  const show = (k) => {
+    tab = k; const s = by(k);
+    panel.innerHTML = `<div class="in">${k === "services" ? `<div class="lx-list">${LIST.map((x) => row(by(x))).join("")}</div>`
+      : `<div class="lx-stage">${k === "son" ? "<canvas></canvas>" : k === "dispo" ? RING : ""}</div>${s.opts ? `<p class="lx-line">${s.desc}</p>${choice(s)}` : ""}`}</div>`;
+    if (k === "clim") climateDial(panel.querySelector(".lx-stage"), num(v.clim) || 21, (d) => { v.clim = `${String(d).replace(".", ",")} °C`; sync(); });
+    if (k === "dispo") panel.offsetWidth; // l'anneau part de zéro
+    panel.querySelectorAll("[data-o]").forEach((b) => b.onclick = () => {
+      const id = b.dataset.for;
+      if (v[id] === b.dataset.o && !LIST.includes(id)) delete v[id]; else v[id] = b.dataset.o; // retoucher le même choix l'enlève
+      navigator.vibrate?.(6); sync();
+    });
     const ask = panel.querySelector("[data-ask]");
-    panel.querySelector(".lx-svc").onclick = () => { if (s.id in v) delete v[s.id]; else v[s.id] = first(s) || ask?.value.trim() || ""; if (s.climate) dial(); visual(); sync(); };
-    panel.querySelectorAll("[data-o]").forEach((b) => b.onclick = () => { v[s.id] = b.dataset.o; navigator.vibrate?.(6); visual(); sync(); });
-    if (ask) ask.oninput = () => { v[s.id] = ask.value.trim(); ask.classList.remove("miss"); sync(); };
-    const dial = () => climateDial(panel.querySelector(".lx-vis"), num(v.clim) || 21, (d) => { v.clim = `${String(d).replace(".", ",")} °C`; sync(); });
-    if (s.climate) dial();
-    visual(); sync();
+    panel.querySelectorAll(".lx-svc").forEach((b) => b.onclick = () => { const s = by(b.parentNode.dataset.s); if (s.id in v) delete v[s.id]; else v[s.id] = s.opts?.[0][0] || (s.ask && ask.value.trim()) || ""; sync(); });
+    if (ask) ask.oninput = () => { v.commande = ask.value.trim(); ask.classList.remove("miss"); };
+    sync();
+    if (k === "son") ribbons(panel.querySelector("canvas"), st);
   };
-  const go = (id) => { show(SERVICES.find((x) => x.id === id)); const b = $q(`[data-s="${id}"]`), rail = b.parentNode; rail.scrollTo({ left: b.offsetLeft - rail.clientWidth / 2 + 43, behavior: CALM ? "auto" : "smooth" }); };
-  el.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => go(b.dataset.s));
+  el.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => show(b.dataset.tab));
   const close = closable(() => el.remove());
   $q("[data-x]").onclick = close;
   $q("[data-ok]").onclick = () => {
     // une commande sans adresse est inutilisable pour le chauffeur
-    if ("commande" in v && !v.commande) { go("commande"); const i = $q("[data-ask]"); i.classList.add("miss"); i.focus(); toast(EN ? "Tell us where to collect your order." : "Indiquez où récupérer votre commande.", true); return; }
+    if ("commande" in v && !v.commande) { show("services"); const i = $q("[data-ask]"); i.classList.add("miss"); i.focus(); toast(EN ? "Tell us where to collect your order." : "Indiquez où récupérer votre commande.", true); return; }
     savePicks(v); close(); onDone?.();
   };
-  show(cur); document.body.appendChild(el); $q("[data-x]").focus({ preventScroll: true });
+  document.body.appendChild(el); show("clim"); fog($q(".fog"), st); $q("[data-x]").focus({ preventScroll: true });
 }
 /** Ligne « Services » du formulaire de réservation. */
 function servicesRow() {
@@ -392,7 +455,7 @@ if (!/chauffeur|admin/.test(location.pathname)) {
   const go = async (k) => {
     if (k === "home") goHome("now");
     else if (k === "later") goHome("later");
-    else if (k === "services") openCabin(name, applyServices);
+    else if (k === "services") openCabin(applyServices);
     else if (k === "help") location.href = "legal.html#aide";
     else if (k === "lang") { toggleLang(); location.reload(); }
     else if (k === "logout") { await sb.auth.signOut(); location.reload(); }
@@ -401,7 +464,7 @@ if (!/chauffeur|admin/.test(location.pathname)) {
   function applyServices() {
     const slot = q("#svcSlot"); if (!slot) return;
     slot.innerHTML = servicesRow();
-    q("#svcBtn").onclick = () => openCabin(name, applyServices);
+    q("#svcBtn").onclick = () => openCabin(applyServices);
     q("#notes").value = servicesNote();
     if (q("#bookBtn")) q("#quoteBtn").click(); // prix déjà affichés : on les redemande pour que la note soit à jour
   }
@@ -418,7 +481,7 @@ if (!/chauffeur|admin/.test(location.pathname)) {
       const slot = document.createElement("div"); slot.id = "svcSlot";
       notes.previousElementSibling.before(slot);
       slot.innerHTML = servicesRow(); notes.value = servicesNote();
-      q("#svcBtn").onclick = () => openCabin(name, applyServices);
+      q("#svcBtn").onclick = () => openCabin(applyServices);
       // « Plus tard » resté choisi mais heure perdue en changeant d'onglet : on remet l'heure proposée (sinon départ immédiat)
       const later = q('#whenSeg [data-w="later"].on'); if (later && !q("#at").value) setTimeout(() => later.click());
     }
